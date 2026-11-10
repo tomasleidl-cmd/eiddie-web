@@ -48,6 +48,7 @@
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
     <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
     <symbol id="i-cards" viewBox="0 0 24 24"><rect x="3" y="6.5" width="10.5" height="14.5" rx="2" transform="rotate(-9 8.25 13.75)"/><rect x="10.5" y="3" width="10.5" height="14.5" rx="2" transform="rotate(8 15.75 10.25)"/></symbol>
+    <symbol id="i-bubbles" viewBox="0 0 24 24"><circle cx="9" cy="14.5" r="5.5"/><circle cx="17.5" cy="7" r="3"/><circle cx="18.5" cy="17" r="1.6"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16M20 20v-4h-4"/></symbol>
   </svg>
@@ -82,6 +83,7 @@
           <a href="#databases"><b class="ini" style="--i:3" aria-hidden="true">D</b><span lang="en">Databases</span></a>
           <a href="#canvas"><b class="ini" style="--i:4" aria-hidden="true">I</b><span lang="en">Infinite canvas</span></a>
           <a href="#local"><b class="ini" style="--i:5" aria-hidden="true">E</b><span lang="en">Everything local</span></a>
+          <a class="guide-toc__new" href="#bublinarium"><svg class="ic" aria-hidden="true"><use href="#i-bubbles"/></svg><span data-en="Bubblarium">Bublinárium</span></a>
           <a class="guide-toc__new" href="#stul-napadu"><svg class="ic" aria-hidden="true"><use href="#i-cards"/></svg><span data-en="Idea table">Stůl nápadů</span></a>
         </nav>
       </header>
@@ -205,6 +207,28 @@
             <img src="assets/img/start/local.webp" width="1400" height="900" loading="lazy" decoding="async"
               alt="Postranní panel s rozbalenou nabídkou složky (Open folder as vault…, Reveal vault in Explorer) a stromem souborů se složkami Daily a Projects."
               data-en-alt="The sidebar with the vault menu open (Open folder as vault…, Reveal vault in Explorer) and the file tree with the Daily and Projects folders.">
+          </figure>
+        </section>
+
+        <!-- New in 0.1.17: the Bublinárium (thoughts about a line). Not one of the six checklist steps; index.html#bublinarium
+             and its "Jak začít" button link here. The screenshot swaps by language (data-en-src); made by
+             scratch/video/usecase/web-shots-bub.mjs from the real 0.1.17 app. -->
+        <section class="gcard gblock gidea gbub" id="bublinarium" aria-labelledby="bub-title">
+          <p class="gidea__tag"><span class="joy-tag joy-tag--soon" data-en="New in 0.1.17">Nově v&nbsp;0.1.17</span></p>
+          <h2 id="bub-title" data-en="The Bubblarium: a thought about a line, and the sentence goes on">Bublinárium: myšlenka k&nbsp;řádku a&nbsp;věta jede dál</h2>
+          <p class="gblock__lead" data-en="When a line makes you think of something else as you write, put it into a bubble beside the line and keep writing. It waits there in a ring, and once it grows, it can become a page.">Když tě při psaní u&nbsp;řádku napadne něco dalšího, odlož to do bubliny vedle řádku a&nbsp;piš dál. Počká tam v&nbsp;kroužku, a&nbsp;když vyroste, může z&nbsp;ní být stránka.</p>
+          <ol class="gidea__steps">
+            <li data-en="<b>Catch a thought.</b> Tap the semicolon twice <kbd>;;</kbd> (or press <kbd>Ctrl</kbd>+<kbd>;</kbd>) anywhere in a line, write the thought and press <kbd>Enter</kbd>. The caret is back mid-sentence, so just keep writing. <kbd>Shift</kbd>+<kbd>Enter</kbd> starts a new line in the bubble, <kbd>Esc</kbd> goes back to the text, and <kbd>Ctrl</kbd>+<kbd>Z</kbd> right after saving puts the bubble back into the text. One semicolon stays a semicolon: “Lunch; vegetarian option”."><b>Chyť myšlenku.</b> Kdekoli v&nbsp;řádku ťukni dvakrát na středník <kbd>;;</kbd> (nebo stiskni <kbd>Ctrl</kbd>+<kbd>;</kbd>), napiš myšlenku a&nbsp;potvrď <kbd>Enter</kbd>. Kurzor je zpátky uprostřed věty, tak prostě pokračuj. <kbd>Shift</kbd>+<kbd>Enter</kbd> udělá v&nbsp;bublině nový řádek, <kbd>Esc</kbd> tě vrátí do textu a&nbsp;<kbd>Ctrl</kbd>+<kbd>Z</kbd> hned po uložení vrátí bublinu zpátky do textu. Jeden středník zůstane středníkem: „Oběd; vegetariánská varianta“.</li>
+            <li data-en="<b>Read the rings.</b> A ring beside a line holds its bubbles: with a dot = new (less than a day old, not opened yet), empty = opened, half full = growing (it has additions), full = grew into a page. A number means several bubbles on one line. Click the ring to read a bubble, add to it (“Add to it”) or write another one."><b>Čti kroužky.</b> Kroužek vedle řádku drží jeho bubliny: s&nbsp;tečkou = nová (méně než den stará a&nbsp;ještě neotevřená), prázdný = už otevřená, napůl plný = roste (má doplnění), plný = vyrostla ve stránku. Číslo znamená víc bublin u&nbsp;jednoho řádku. Klik na kroužek bublinu rozbalí: přečteš ji, doplníš (Doplnit), nebo přidáš další.</li>
+            <li data-en="<b>Open the Bubblarium.</b> It’s in the menu (or press <kbd>Alt</kbd>+<kbd>;</kbd>); the number beside it counts the new bubbles of the last 7 days. The filters New, Growing, Pages, No line and Let go, a search and “From page” narrow the list. A bubble shows the line it came from with the text around it, and “Open at the line” takes you there."><b>Otevři Bublinárium.</b> Najdeš ho v&nbsp;menu (nebo <kbd>Alt</kbd>+<kbd>;</kbd>), číslo u&nbsp;něj ukazuje nové bubliny za posledních 7 dní. Filtry Nové, Rostou, Stránky, Bez řádku a&nbsp;Puštěné, hledání a&nbsp;„Ze stránky“ seznam zúží. U&nbsp;bubliny vidíš řádek, odkud je, i&nbsp;s&nbsp;okolním textem, a&nbsp;„Otevřít u&nbsp;řádku“ tě k&nbsp;němu přenese.</li>
+            <li data-en="<b>Let it grow, or let it go.</b> “Make a page” grows a bubble into a page in the folder you choose; the ring by its line turns full and opens the page. “Let go” puts a bubble away under Let go, where you can take it back any time. <kbd>Ctrl</kbd>+click the Bubblarium to open it beside the page: write on the left, tend bubbles on the right."><b>Nech ji vyrůst, nebo ji pusť.</b> „Udělat stránku“ nechá z&nbsp;bubliny vyrůst stránku ve složce, kterou vybereš, a&nbsp;kroužek u&nbsp;řádku se vyplní a&nbsp;otevře ji. „Pustit“ odloží bublinu mezi Puštěné, odkud ji kdykoli vrátíš. <kbd>Ctrl</kbd>+klik na Bublinárium ho otevře vedle stránky: vlevo píšeš, vpravo se staráš o&nbsp;bubliny.</li>
+            <li data-en="<b>Anywhere you write.</b> Bubbles work in Outline and Document mode (<kbd>Ctrl</kbd>+<kbd>E</kbd>) and in the side panel, and <kbd>Ctrl</kbd>+<kbd>K</kbd> finds them by their text. In Settings → Bubbles you can switch <kbd>;;</kbd> off (<kbd>Ctrl</kbd>+<kbd>;</kbd> always works) and choose which bubbles float gently: all, new only or none."><b>Všude, kde píšeš.</b> Bubliny fungují v&nbsp;režimu Outline i&nbsp;Document (<kbd>Ctrl</kbd>+<kbd>E</kbd>) a&nbsp;v&nbsp;postranním panelu a&nbsp;<kbd>Ctrl</kbd>+<kbd>K</kbd> je najde podle textu. V&nbsp;Settings → Bubbles vypneš <kbd>;;</kbd> (<kbd>Ctrl</kbd>+<kbd>;</kbd> funguje vždycky) a&nbsp;vybereš, které bubliny se jemně vznášejí: všechny, jen nové, nebo žádné.</li>
+          </ol>
+          <p class="gidea__note" data-en="Every bubble is a plain note in the <code>Bubbles</code> folder (<code>Bubliny</code> if the app speaks Czech) with a link to its line; the line itself only gains a hidden <code>^id</code>. The Bubblarium speaks Czech or English, following Settings → Language.">Každá bublina je obyčejná poznámka ve složce <code>Bubliny</code> (<code>Bubbles</code>, když aplikace mluví anglicky) s&nbsp;odkazem na svůj řádek. Řádek sám dostane jen skrytou značku <code>^id</code>. Bublinárium mluví česky nebo anglicky podle Settings → Language.</p>
+          <figure class="gstep__shot">
+            <img src="assets/img/start/bublinarium.webp" width="1400" height="876" loading="lazy" decoding="async" data-en-src="assets/img/start/bublinarium-en.webp"
+              alt="Stránka Workshop pro OSVČ: na novém řádku „Pozvánka: poslat ve středu“ je otevřená bublina s&nbsp;rozepsanou myšlenkou „Napsat do ní, kde se dá parkovat“, vpravo u&nbsp;řádků kroužky bublin."
+              data-en-alt="The page Workshop for freelancers: on the new line “Invitation: send on Wednesday” a bubble is open with the thought “Say in it where people can park” being written, and rings of bubbles beside the lines on the right.">
           </figure>
         </section>
 

@@ -1875,7 +1875,7 @@ html[data-version="unknown"] [data-ver-unknown] { display: inline; }
 .idea__facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 14px; margin: clamp(44px, 5vw, 60px) 0 0; padding: 0; }
 .idea__facts li { list-style: none; display: inline-flex; align-items: center; gap: 9px; max-width: 100%; padding: 10px 16px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 14.5px; line-height: 1.4; color: var(--ink-2); }
 .idea__facts .ic { flex: none; color: var(--violet); }
-.idea__facts code, .gidea code { font: 500 0.9em/1 var(--f-mono); padding: 2px 6px; border-radius: 6px; background: var(--violet-50); color: var(--violet-700); }
+.idea__facts code, .gidea code, .bub .idea__steps code { font: 500 0.9em/1 var(--f-mono); padding: 2px 6px; border-radius: 6px; background: var(--violet-50); color: var(--violet-700); }
 .idea__ctas { justify-content: center; margin-top: clamp(32px, 4vw, 44px); }
 @media (max-width: 900px) {
   .idea__how { grid-template-columns: minmax(0, 1fr); }
@@ -1885,6 +1885,26 @@ html[data-version="unknown"] [data-ver-unknown] { display: inline; }
   .tswitch { display: grid; grid-template-columns: 1fr 1fr; }
   .idea__shot img { aspect-ratio: 4 / 3; object-position: left top; }
   .idea__facts li { border-radius: var(--r); }
+}
+/* ---------- Bublinárium (index.html#bublinarium and start.html#bublinarium, new in 0.1.17) ----------
+   Reuses the idea table's film, steps, facts and buttons (.idea); the rings are drawn like the app's (bubbles.css, rings D) */
+.bub::before { background: radial-gradient(closest-side, rgba(108, 92, 255, 0.14), rgba(124, 108, 255, 0.06) 60%, transparent); }
+.bub__rings { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); gap: clamp(28px, 5vw, 64px); align-items: center; margin-top: clamp(64px, 8vw, 104px); }
+.bub__shot { margin: 0; }
+.bub__shot img { display: block; width: 100%; height: auto; aspect-ratio: 1600 / 750; border-radius: var(--r-lg); background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow-3); }
+.bub__legend ul { display: grid; gap: 12px; margin: 22px 0 0; padding: 0; }
+.bub__legend li { list-style: none; display: flex; gap: 14px; align-items: center; }
+.bub__legend li b { display: block; font-size: 16.5px; letter-spacing: -0.01em; }
+.bub__legend li span { display: block; color: var(--ink-2); font-size: 15px; line-height: 1.45; }
+.bub__legend > p { margin: 20px 0 0; color: var(--ink-2); font-size: 15px; line-height: 1.55; }
+.bub-ring { --ring: #6f60f0; flex: none; box-sizing: border-box; width: 26px; height: 26px; border-radius: 50%; border: 3.5px solid var(--ring); background: #fff; }
+.bub-ring--new { background: radial-gradient(circle at center, var(--ring) 0 4.5px, #fff 5.2px); }
+.bub-ring--grow { background: linear-gradient(to top, var(--ring) 0 50%, #fff 50%); }
+.bub-ring--page { background: var(--ring); }
+.bub__list img { aspect-ratio: 1600 / 783; }
+.bub .lead b, .gbub b.semi { font-family: var(--f-mono); font-weight: 600; color: var(--violet-700); }
+@media (max-width: 900px) {
+  .bub__rings { grid-template-columns: minmax(0, 1fr); }
 }
 /* start.html: the idea table card (not one of the six steps) and its table-of-contents chip */
 .guide-toc a.guide-toc__new { color: var(--c-purple-fg); background: var(--c-purple-bg); border-color: transparent; }

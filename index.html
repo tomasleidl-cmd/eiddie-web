@@ -69,6 +69,7 @@
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-board" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="5" height="4" rx="1"/><path d="M15 9h2M7 15h10"/></symbol>
     <symbol id="i-cards" viewBox="0 0 24 24"><rect x="3" y="6.5" width="10.5" height="14.5" rx="2" transform="rotate(-9 8.25 13.75)"/><rect x="10.5" y="3" width="10.5" height="14.5" rx="2" transform="rotate(8 15.75 10.25)"/></symbol>
+    <symbol id="i-bubbles" viewBox="0 0 24 24"><circle cx="9" cy="14.5" r="5.5"/><circle cx="17.5" cy="7" r="3"/><circle cx="18.5" cy="17" r="1.6"/></symbol>
     <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
     <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
     <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/></symbol>
@@ -177,6 +178,7 @@
     <a href="#funkce" data-en="Features">Funkce</a>
     <a href="#radosti" data-en="Little joys">Radosti</a>
     <a href="#jak" data-en="How it works">Jak to funguje</a>
+    <a href="#bublinarium" data-en="Bubblarium">Bublinárium</a>
     <a href="#stul-napadu" data-en="Idea table">Stůl nápadů</a>
     <a href="#pouziti" data-en="Use cases">Použití</a>
     <a href="#cena" data-en="Pricing" data-pilot-hide>Cena</a>
@@ -201,9 +203,9 @@
             <span data-en="Launch price 999 CZK · no subscription">Zaváděcí cena 999 Kč · bez předplatného</span>
             <svg class="ic"><use href="#i-arrow"/></svg>
           </a>
-          <a class="badge" href="#stul-napadu" data-hero-in data-pilot-only>
+          <a class="badge" href="#bublinarium" data-hero-in data-pilot-only>
             <b data-en="New">Nově</b>
-            <span data-en="The idea table: an idea as a deck of cards">Stůl nápadů: nápad jako balíček karet</span>
+            <span data-en="The Bubblarium: a thought about a line that grows">Bublinárium: myšlenka k&nbsp;řádku, která roste</span>
             <svg class="ic"><use href="#i-arrow"/></svg>
           </a>
           <!-- The slogan is the acronym E·I·D·D·I·E, identical in both languages. Words are pre-split (.w/.wi) so each initial stays glued to its word. -->
@@ -420,10 +422,15 @@
               <span class="reel-pick__who"><svg class="ic" aria-hidden="true"><use href="#i-sparkle"/></svg><span data-video-name data-en="The intro">Představení</span></span>
               <span class="reel-pick__txt" data-en="From scattered notes to one app.">Od rozházených poznámek k&nbsp;jedné aplikaci.</span>
             </button>
+            <button class="reel-pick" type="button" data-video-pick="bub" aria-pressed="false" hidden>
+              <span class="reel-pick__thumb"><img alt="" width="320" height="180" decoding="async" data-video-thumb><span class="reel-pick__play" aria-hidden="true"><svg class="ic"><use href="#i-play"/></svg></span><span class="reel-pick__time" data-video-time></span></span>
+              <span class="reel-pick__who"><svg class="ic" aria-hidden="true"><use href="#i-bubbles"/></svg><span data-video-name data-en="The Bubblarium">Bublinárium</span></span>
+              <span class="reel-pick__txt" data-en="New in 0.1.17: catch a thought about a line and keep writing.">Nově v&nbsp;0.1.17: chyť myšlenku k&nbsp;řádku a&nbsp;piš dál.</span>
+            </button>
             <button class="reel-pick" type="button" data-video-pick="stul" aria-pressed="false" hidden>
               <span class="reel-pick__thumb"><img alt="" width="320" height="180" decoding="async" data-video-thumb><span class="reel-pick__play" aria-hidden="true"><svg class="ic"><use href="#i-play"/></svg></span><span class="reel-pick__time" data-video-time></span></span>
               <span class="reel-pick__who"><svg class="ic" aria-hidden="true"><use href="#i-cards"/></svg><span data-video-name data-en="The idea table">Stůl nápadů</span></span>
-              <span class="reel-pick__txt" data-en="New in 0.1.15: an idea as a deck of cards that asks what’s missing.">Nově v&nbsp;0.1.15: nápad jako balíček karet, který se ptá, co chybí.</span>
+              <span class="reel-pick__txt" data-en="An idea as a deck of cards that asks what’s missing.">Nápad jako balíček karet, který se ptá, co chybí.</span>
             </button>
             <button class="reel-pick" type="button" data-video-pick="osvc" aria-pressed="false" hidden>
               <span class="reel-pick__thumb"><img alt="" width="320" height="180" decoding="async" data-video-thumb><span class="reel-pick__play" aria-hidden="true"><svg class="ic"><use href="#i-play"/></svg></span><span class="reel-pick__time" data-video-time></span></span>
@@ -450,9 +457,9 @@
          Swap it for the next nice novelty, or delete it once it stops being new. -->
     <div class="container">
       <p class="news-teaser" data-reveal>
-        <a href="novinky.html#v0-1-15">
+        <a href="novinky.html#v0-1-17">
           <span class="news-teaser__ic" aria-hidden="true"><svg class="ic"><use href="#i-sparkle"/></svg></span>
-          <span class="news-teaser__txt"><b data-en="New in 0.1.15:">Nově v&nbsp;0.1.15:</b> <span data-en="the idea table. Every idea is a deck of cards, and empty places ask what it still needs.">Stůl nápadů. Každý nápad je balíček karet a&nbsp;prázdná místa se ptají, co mu ještě chybí.</span></span>
+          <span class="news-teaser__txt"><b data-en="New in 0.1.17:">Nově v&nbsp;0.1.17:</b> <span data-en="the Bubblarium. Two semicolons catch a thought about a line and the sentence goes on. Plus a calm new look.">Bublinárium. Dva středníky chytí myšlenku k&nbsp;řádku a&nbsp;věta jede dál. K&nbsp;tomu nový klidný vzhled.</span></span>
           <span class="news-teaser__more"><span data-en="What’s new">Co je nového</span><svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></span>
         </a>
       </p>
@@ -646,6 +653,78 @@
       </div>
     </section>
 
+    <!-- ============ BUBLINÁRIUM (the Bubblarium, new in 0.1.17) ============
+         A thought about a line caught with ;; (or Ctrl+;) without leaving the sentence; it waits in a ring beside its line
+         (rings D: dot = new, empty = opened, half full = growing, full = grew into a page) and in the Bublinárium in the
+         menu, where it can grow into a page. The video (assets/video/eiddie-bublinarium.mp4, Czech, made by
+         scratch/video/usecase/build.mjs --uc=bub, untracked like the other videos) is config.video.cases.bub and also a
+         card in #video; main.js hides it for a language without a render. Screenshots of the real 0.1.17 app in both
+         languages: scratch/video/usecase/web-shots-bub.mjs. The rings in the legend are drawn in CSS like the app's. -->
+    <section class="section idea bub" id="bublinarium">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow" data-reveal data-en="New in 0.1.17 · the Bubblarium">Nově v&nbsp;0.1.17 · Bublinárium</span>
+          <h2 class="h2" data-split data-en="A thought about a line. <em>The sentence stays whole.</em>">Myšlenka k&nbsp;řádku. <em>Věta zůstane celá.</em></h2>
+          <p class="lead" data-reveal data-en="You’re writing and something else comes to mind. Tap the semicolon twice <b>;;</b>, write the thought into a bubble and press Enter: the caret is back mid-sentence. The bubble waits in a ring beside its line, and once it grows, it can become a page.">Píšeš a&nbsp;napadne tě něco dalšího. Ťukni dvakrát na středník <b>;;</b>, napiš myšlenku do bubliny a&nbsp;potvrď Enter: kurzor je zpátky uprostřed věty. Bublina počká v&nbsp;kroužku vedle svého řádku, a&nbsp;když vyroste, může z&nbsp;ní být stránka.</p>
+        </div>
+
+        <figure class="idea__film" data-bub-film data-reveal>
+          <div class="idea__film-frame">
+            <video controls playsinline preload="none" width="1920" height="1080" data-poster="assets/video/eiddie-bublinarium.jpg" aria-label="Bublinárium za 30 sekund" data-en-aria-label="The Bubblarium in 30 seconds"><source src="assets/video/eiddie-bublinarium.mp4" type="video/mp4"></video>
+          </div>
+          <figcaption data-en="30 seconds, recorded in the real app.">30 sekund, natočeno ve skutečné aplikaci.</figcaption>
+        </figure>
+
+        <div class="bub__rings">
+          <figure class="bub__shot" data-reveal>
+            <img src="assets/img/bub/cs-card.webp" width="1600" height="750" loading="lazy" decoding="async"
+              alt="Stránka Workshop pro OSVČ: vpravo u&nbsp;řádků kroužky ve všech stavech a&nbsp;rozbalená bublina u&nbsp;řádku 9:30 „Příběh o&nbsp;ztraceném sešitu“ se štítkem Roste a&nbsp;dvěma doplněními."
+              data-en-alt="The page Workshop for freelancers: rings in every state beside the lines, and the bubble at 9:30 “The story of the lost notebook” opened, marked Growing, with two additions."
+              data-en-src="assets/img/bub/en-card.webp">
+          </figure>
+          <div class="bub__legend" data-reveal>
+            <h3 class="h3" data-en="A ring shows <em>how a thought is doing</em>">Kroužek ukáže, <em>jak se myšlence daří</em></h3>
+            <ul>
+              <li><i class="bub-ring bub-ring--new" aria-hidden="true"></i><div><b data-en="New">Nová</b><span data-en="less than a day old and not opened yet">méně než den stará a&nbsp;ještě neotevřená</span></div></li>
+              <li><i class="bub-ring" aria-hidden="true"></i><div><b data-en="Opened">Otevřená</b><span data-en="you’ve read it, it waits for its moment">už ji máš přečtenou, čeká na svou chvíli</span></div></li>
+              <li><i class="bub-ring bub-ring--grow" aria-hidden="true"></i><div><b data-en="Growing">Roste</b><span data-en="it has additions">má doplnění</span></div></li>
+              <li><i class="bub-ring bub-ring--page" aria-hidden="true"></i><div><b data-en="Page">Stránka</b><span data-en="it grew into a page; a click opens it">vyrostla ve stránku, klik ji otevře</span></div></li>
+            </ul>
+            <p data-en="Click a ring to read the bubble, add to it or write another one. Several bubbles on one line show a number.">Klik na kroužek bublinu rozbalí: přečteš ji, doplníš, nebo přidáš další. Víc bublin u&nbsp;jednoho řádku ukáže číslo.</p>
+          </div>
+        </div>
+
+        <div class="idea__how">
+          <ol class="idea__steps" data-stagger>
+            <li data-reveal><span class="ic-wrap"><svg class="ic"><use href="#i-pen"/></svg></span><div><b data-en="Catch it with two semicolons">Chyť ji dvěma středníky</b><span data-en="<code>;;</code> or <code>Ctrl+;</code> at a line, write the thought, Enter. One semicolon stays a semicolon.">U&nbsp;řádku <code>;;</code> nebo <code>Ctrl+;</code>, napiš myšlenku, Enter. Jeden středník zůstane středníkem.</span></div></li>
+            <li data-reveal><span class="ic-wrap"><svg class="ic"><use href="#i-bubbles"/></svg></span><div><b data-en="Find it in the Bubblarium">Najdi ji v&nbsp;Bublináriu</b><span data-en="In the menu (Alt+;): the filters New, Growing, Pages, No line and Let go, a search, and every bubble with its line and the text around it.">V&nbsp;menu (Alt+;): filtry Nové, Rostou, Stránky, Bez řádku a&nbsp;Puštěné, hledání a&nbsp;u&nbsp;každé bubliny její řádek s&nbsp;okolním textem.</span></div></li>
+            <li data-reveal><span class="ic-wrap"><svg class="ic"><use href="#i-sparkle"/></svg></span><div><b data-en="Let it grow">Nech ji vyrůst</b><span data-en="Add to it, and when it’s ripe, “Make a page”. What you no longer need, “Let go”: you can take it back any time.">Doplňuj ji, a&nbsp;když dozraje, „Udělat stránku“. Co už nepotřebuješ, „Pustit“: kdykoli ji vrátíš.</span></div></li>
+          </ol>
+          <figure class="idea__board bub__list" data-reveal>
+            <img src="assets/img/bub/cs-list.webp" width="1600" height="783" loading="lazy" decoding="async"
+              alt="Bublinárium: filtry Všechny 6, Nové 4, Rostou 1, Stránky 1, Bez řádku 1 a&nbsp;Puštěné 1, seznam bublin po skupinách Nová, Roste a&nbsp;Bez řádku a&nbsp;vpravo vybraná bublina s&nbsp;řádkem, odkud je."
+              data-en-alt="The Bubblarium: the filters All 6, New 4, Growing 1, Pages 1, No line 1 and Let go 1, the bubbles grouped New, Growing and No line, and the selected bubble on the right with the line it came from."
+              data-en-src="assets/img/bub/en-list.webp">
+          </figure>
+        </div>
+
+        <ul class="idea__facts" data-stagger>
+          <li data-reveal><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><span data-en="Every bubble is a plain note in the <code>Bubbles</code> folder, with a link to its line">Každá bublina je obyčejná poznámka ve složce <code>Bubliny</code> s&nbsp;odkazem na svůj řádek</span></li>
+          <li data-reveal><svg class="ic" aria-hidden="true"><use href="#i-text"/></svg><span data-en="The text stays clean: the line only gains a hidden <code>^id</code>">Text zůstane čistý: řádek dostane jen skrytou značku <code>^id</code></span></li>
+          <li data-reveal><svg class="ic" aria-hidden="true"><use href="#i-doc"/></svg><span data-en="In Outline and Document mode, in the side panel, and Ctrl K finds them">V&nbsp;režimu Outline i&nbsp;Document, v&nbsp;postranním panelu a&nbsp;najde je Ctrl K</span></li>
+        </ul>
+
+        <div class="btn-row idea__ctas" data-reveal>
+          <a class="btn btn--primary btn--lg" href="download.html" data-trial data-magnetic>
+            <svg class="ic"><use href="#i-download"/></svg>
+            <span data-en="Try free for 14 days" data-pilot-hide>Vyzkoušet 14 dní zdarma</span>
+            <span data-en="Download the pilot version" data-pilot-only>Stáhnout pilotní verzi</span>
+          </a>
+          <a class="btn btn--ghost btn--lg" href="start.html#bublinarium" data-magnetic><span data-en="How to start">Jak začít</span><svg class="ic"><use href="#i-arrow"/></svg></a>
+        </div>
+      </div>
+    </section>
+
     <!-- ============ IDEA TABLE (Stůl nápadů, new in 0.1.15) ============
          A pilot tester's "poker table": the records of a supertag as decks of cards by a recipe, empty places that ask
          what's missing, four card themes and the deck laid out on a board. The video (assets/video/eiddie-stul.mp4,
@@ -655,7 +734,7 @@
     <section class="section idea" id="stul-napadu">
       <div class="container">
         <div class="section-head">
-          <span class="eyebrow" data-reveal data-en="New in 0.1.15 · the idea table">Nově v&nbsp;0.1.15 · Stůl nápadů</span>
+          <span class="eyebrow" data-reveal data-en="The idea table · since 0.1.15">Stůl nápadů · od verze 0.1.15</span>
           <h2 class="h2" data-split data-en="Every idea is <em>a deck of cards</em>.">Každý nápad je <em>balíček karet</em>.</h2>
           <p class="lead" data-reveal data-en="A recipe says what a complete idea needs: the problem, who it’s for, who pays for it, what could go wrong and the next step. Empty places ask what’s still missing. You fill them card by card until the idea is complete.">Recept říká, co celý nápad potřebuje: problém, pro koho to je, kdo za to zaplatí, co se může pokazit a&nbsp;další krok. Prázdná místa se ptají, co ještě chybí. Doplňuješ kartu po kartě, dokud nápad není celý.</p>
         </div>
@@ -1723,6 +1802,7 @@
             <li><a href="#pilire" data-en="Six pillars">Šest pilířů</a></li>
             <li><a href="#funkce" data-en="Features">Funkce</a></li>
             <li><a href="#jak" data-en="How it works">Jak to funguje</a></li>
+            <li><a href="#bublinarium" data-en="Bubblarium">Bublinárium</a></li>
             <li><a href="#stul-napadu" data-en="Idea table">Stůl nápadů</a></li>
             <li><a href="#pouziti" data-en="Use cases">Použití</a></li>
             <li data-pilot-hide><a href="#cena" data-en="Pricing">Cena</a></li>

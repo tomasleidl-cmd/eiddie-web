@@ -693,6 +693,40 @@
     langHooks.push(render);
   }
 
+  /* ------------------------------------------------------------------ */
+  /* Bublinárium section (index.html#bublinarium, new in 0.1.17): the   */
+  /* Czech video (config.video.cases.bub), hidden for other languages   */
+  /* ------------------------------------------------------------------ */
+  const bubSec = $('#bublinarium.bub');
+  const bubFilm = bubSec && $('[data-bub-film]', bubSec);
+  if (bubFilm) {
+    const S = ((C.video || {}).cases || {}).bub || {};
+    const fv = $('video', bubFilm);
+    let near = false; // the poster is fetched only once the section gets close
+    const render = () => {
+      const ok = !!(S.ready && S.ready[lang]);
+      bubFilm.hidden = !ok;
+      if (fv && !ok) fv.pause();
+      // data-poster: English visitors never download the Czech poster
+      if (fv && ok && near && fv.dataset.poster && !fv.getAttribute('poster')) fv.poster = fv.dataset.poster;
+    };
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { near = true; render(); io.disconnect(); } }, { rootMargin: '800px 0px' });
+      io.observe(bubSec);
+      // the film pauses once it scrolls out of view, like the idea table film
+      if (fv) {
+        let inView = false;
+        new IntersectionObserver(([e]) => {
+          const visible = e.intersectionRatio >= 0.25;
+          if (inView && !visible && !fv.paused && document.fullscreenElement !== fv) fv.pause();
+          inView = visible;
+        }, { threshold: [0, 0.25] }).observe(fv);
+      }
+    } else near = true;
+    render();
+    langHooks.push(render);
+  }
+
   // One player at a time: starting any video on the page pauses the others (the reel, the idea table film, release clips)
   document.addEventListener('play', (e) => { $$('video').forEach((v) => { if (v !== e.target && !v.paused) v.pause(); }); }, true);
 

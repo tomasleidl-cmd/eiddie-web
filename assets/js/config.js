@@ -27,7 +27,7 @@ window.EIDDIE_CONFIG = {
   // Fallback for the download page until the GitHub API answers (download.html repeats both for visitors without
   // JavaScript). scripts/release-pilot.mjs rewrites them after each release. If the API fails, the page says
   // "the latest version" instead of this number.
-  version: '0.1.16',
+  version: '0.1.17',
   installerSize: '≈ 109 MB',
   // Shown on the site; the app's own values are in src/shared/licence/config.ts (trialDays, devices): keep them equal.
   trialDays: 14,
@@ -50,6 +50,9 @@ window.EIDDIE_CONFIG = {
     // player. A card shows only for the languages with ready[lang] true (the renders are Czech only for now).
     // soft: true → the calm end card without the download call (the care video ends without one too).
     cases: {
+      // The Bublinárium (new in 0.1.17): also played inline in index.html#bublinarium (main.js "Bublinárium section");
+      // made by scratch/video/usecase/build.mjs --uc=bub + render/web-export.mjs
+      bub: { ready: { cs: true, en: false }, src: 'assets/video/eiddie-bublinarium.mp4', poster: 'assets/video/eiddie-bublinarium.jpg', duration: '0:30' },
       // The idea table (new in 0.1.15): also played inline in index.html#stul-napadu (main.js "Idea table section")
       stul: { ready: { cs: true, en: false }, src: 'assets/video/eiddie-stul.mp4', poster: 'assets/video/eiddie-stul.jpg', duration: '0:30' },
       osvc: { ready: { cs: true, en: false }, src: 'assets/video/eiddie-podnikatel.mp4', poster: 'assets/video/eiddie-podnikatel.jpg', duration: '0:30' },
