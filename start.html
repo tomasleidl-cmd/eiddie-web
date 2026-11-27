@@ -1,5 +1,7 @@
 <!doctype html>
-<html lang="cs">
+<!-- data-pilot is the static default, so the page reads as the closed pilot without JavaScript too. The head script
+     removes it when config.js says pilot: false; at the public launch also delete it here. -->
+<html lang="cs" data-pilot>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -31,7 +33,7 @@
   <script>
     (function () {
       var d = document.documentElement, lang = null;
-      if ((window.EIDDIE_CONFIG || {}).pilot) d.dataset.pilot = '';
+      if (!(window.EIDDIE_CONFIG || {}).pilot) d.removeAttribute('data-pilot'); // the static default is the pilot
       try { lang = new URLSearchParams(location.search).get('lang') || localStorage.getItem('eiddie-lang'); } catch (e) {}
       if (!lang) lang = /^(cs|sk)/i.test(navigator.language || '') ? 'cs' : 'en';
       d.dataset.lang = lang === 'en' ? 'en' : 'cs';
@@ -68,8 +70,6 @@
   </header>
 
   <main id="main">
-    <div class="aurora" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-    <div class="grid-bg" aria-hidden="true"></div>
     <div class="container guide">
       <header class="guide-head">
         <span class="eyebrow" data-en="Getting started">Začínáme</span>

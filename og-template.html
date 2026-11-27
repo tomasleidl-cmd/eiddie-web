@@ -9,6 +9,16 @@
   <style>
     html, body { width: 1200px; height: 630px; margin: 0; overflow: hidden; }
     .og { position: relative; width: 1200px; height: 630px; overflow: hidden; isolation: isolate; display: grid; grid-template-columns: 1fr 372px; align-items: center; gap: 56px; padding: 0 70px; }
+    /* The site dropped its aurora, grid and gradient initials (calm tone, 2026-11); this social card keeps its own
+       copy of them so a re-render still matches the published assets/img/og.png. */
+    .aurora { position: absolute; z-index: -2; pointer-events: none; filter: blur(70px) saturate(1.2); opacity: 0.85; }
+    .aurora span { position: absolute; border-radius: 50%; mix-blend-mode: multiply; }
+    .aurora span:nth-child(1) { width: 560px; height: 560px; left: 8%; top: 4%; background: #c9c0ff; }
+    .aurora span:nth-child(2) { width: 620px; height: 520px; right: 4%; top: 0; background: #b9d8ff; }
+    .aurora span:nth-child(3) { width: 520px; height: 460px; left: 34%; top: 28%; background: #b6efe6; }
+    .aurora span:nth-child(4) { width: 380px; height: 380px; right: 22%; top: 34%; background: #ffd1ea; opacity: 0.7; }
+    .grid-bg { position: absolute; inset: 0; z-index: -1; pointer-events: none; background-image: linear-gradient(to right, rgba(60, 50, 140, 0.07) 1px, transparent 1px), linear-gradient(to bottom, rgba(60, 50, 140, 0.07) 1px, transparent 1px); background-size: 56px 56px; mask-image: radial-gradient(ellipse 70% 55% at 50% 22%, #000 30%, transparent 75%); -webkit-mask-image: radial-gradient(ellipse 70% 55% at 50% 22%, #000 30%, transparent 75%); }
+    .ini { background: linear-gradient(95deg, #8b7dff 0%, #6c5cff 24%, #4f46e5 52%, #12a594 100%); background-size: 600% 100%; background-position: calc(var(--i, 0) * 20%) 0; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
     .og .aurora { inset: -20%; height: auto; }
     .og h1 { font-size: 76px; line-height: 1.04; letter-spacing: -0.045em; margin: 26px 0 20px; }
     .og h1 span { display: block; }

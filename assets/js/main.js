@@ -12,7 +12,6 @@
   const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const gsap = window.gsap;
   const ST = window.ScrollTrigger;
   const anim = !!(gsap && ST) && !reduced;
@@ -36,6 +35,7 @@
       todo: 'Tuhle stránku právě připravuju.',
       installerMissing: 'Instalátor teď není k&nbsp;dispozici. Zkus to prosím za chvíli, nebo mi napiš.',
       formInvalid: 'Vyplň prosím jméno, platný e-mail a zprávu.',
+      formInvalidMail: 'Vyplň prosím jméno a zprávu.',
       formSending: 'Odesílám…',
       formOk: 'Díky! Zpráva je na cestě, ozvu se co nejdřív.',
       formErr: 'Něco se pokazilo. Napiš mi prosím rovnou na e-mail.',
@@ -63,6 +63,7 @@
       todo: 'I’m still preparing this page.',
       installerMissing: 'The installer isn’t available right now. Please try again in a moment, or write to me.',
       formInvalid: 'Please fill in your name, a valid e-mail and a message.',
+      formInvalidMail: 'Please fill in your name and a message.',
       formSending: 'Sending…',
       formOk: 'Thanks! Your message is on its way, I’ll reply soon.',
       formErr: 'Something went wrong. Please e-mail me directly.',
@@ -86,17 +87,6 @@
   let lang = root.dataset.lang === 'en' ? 'en' : 'cs';
   try { if (new URLSearchParams(location.search).has('lang')) store.set('eiddie-lang', lang); } catch (e) { /* old browser */ }
   const t = (k) => T[lang][k];
-
-  /* ------------------------------------------------------------------ */
-  /* Marquees: duplicate content for a seamless loop (before i18n cache) */
-  /* ------------------------------------------------------------------ */
-  $$('[data-marquee]').forEach((track) => {
-    Array.from(track.children).forEach((child) => {
-      const clone = child.cloneNode(true);
-      clone.setAttribute('aria-hidden', 'true');
-      track.appendChild(clone);
-    });
-  });
 
   /* ------------------------------------------------------------------ */
   /* i18n: Czech lives in the HTML, English in data-en attributes        */
@@ -266,6 +256,34 @@
     });
     drawer.addEventListener('click', (e) => { if (e.target.closest('a')) closeDrawer(); });
     addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
+  }
+
+  // The nav marks the section in view (aria-current="location"): the one crossing a band just above the middle of
+  // the screen. Sections without a nav link (the hero, #video, #proc…) clear the mark instead of keeping a stale one.
+  {
+    const byId = new Map();
+    $$('.nav__links a[href^="#"], .drawer a[href^="#"]:not(.btn)').forEach((a) => {
+      const id = decodeURIComponent(a.getAttribute('href').slice(1));
+      const sec = id && document.getElementById(id);
+      if (!sec) return;
+      if (!byId.has(id)) byId.set(id, { sec, links: [] });
+      byId.get(id).links.push(a);
+    });
+    if (byId.size && 'IntersectionObserver' in window) {
+      const inBand = new Set();
+      const mark = () => {
+        let cur = null;
+        byId.forEach((v, id) => { if (inBand.has(id)) cur = id; });
+        byId.forEach((v, id) => v.links.forEach((a) => {
+          if (id === cur) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+        }));
+      };
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((e) => { if (e.isIntersecting) inBand.add(e.target.id); else inBand.delete(e.target.id); });
+        mark();
+      }, { rootMargin: '-35% 0px -60% 0px' });
+      byId.forEach(({ sec }) => io.observe(sec));
+    }
   }
 
   /* ------------------------------------------------------------------ */
@@ -480,12 +498,15 @@
     const V = C.video || {};
     const playBtn = $('[data-video-play]', reelSec);
     const endCard = $('[data-video-end]', reelSec);
-    const openBtns = $$('[data-video-open]');
     const picksBox = $('[data-video-picks]', reelSec);
     const picks = $$('[data-video-pick]', reelSec);
     const file = (tpl) => (tpl || '').replace('{lang}', lang);
     let near = false; // the posters are fetched only once the section gets close to the viewport
     let cur = 'main'; // the video in the player: 'main' (the intro) or a key of V.cases
+    // The video the player starts on (index.html data-video-default, the facilitator video for the primary user).
+    // Until the visitor picks a card it follows the language: a language without that render gets the intro.
+    const preferred = reelSec.dataset.videoDefault || 'main';
+    let picked = false;
     const item = (key) => (key === 'main' ? V : (V.cases || {})[key]) || {};
     const isReady = (key) => { const it = item(key); return !!(it.ready && it.ready[lang] && it.src); };
     // Pilot: stop before the end card burned into the intro (price, 14-day trial) and show the HTML end card instead.
@@ -502,12 +523,12 @@
     const setSource = () => {
       const ready = isReady('main');
       reelSec.hidden = !ready;
-      openBtns.forEach((b) => { b.hidden = !ready; });
       if (shownDuration) $$('[data-video-duration]').forEach((el) => { el.textContent = shownDuration; });
       if (!ready) {
         if (reelVideo.getAttribute('src')) { reelVideo.pause(); reelVideo.removeAttribute('src'); reelVideo.removeAttribute('poster'); reelVideo.load(); }
         return;
       }
+      if (!picked) cur = isReady(preferred) ? preferred : 'main';
       if (!isReady(cur)) cur = 'main'; // the picked video doesn't exist in this language
       let cases = 0;
       picks.forEach((b) => {
@@ -555,25 +576,13 @@
 
     playBtn.addEventListener('click', play);
     $('[data-video-replay]', reelSec).addEventListener('click', () => { reelVideo.currentTime = 0; play(); });
-    // Hero button: bring the player itself into view (centred, below the nav) and start right away,
-    // still inside the click so sound is allowed. Handled here instead of by the generic #anchor scroll.
-    openBtns.forEach((b) => b.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      near = true;
-      setSource();
-      const frame = reelVideo.parentElement.getBoundingClientRect();
-      const navH = nav ? nav.offsetHeight : 0;
-      scrollToY(window.scrollY + frame.top - Math.max(navH + 16, (innerHeight + navH - frame.height) / 2));
-      history.replaceState(null, '', '#video');
-      play();
-    }));
     // A card: put its video in the player and start it (inside the click, so sound is allowed). The player is
     // brought back below the nav when it has scrolled partly out of view.
     picks.forEach((b) => b.addEventListener('click', () => {
       const key = b.dataset.videoPick;
       if (!isReady(key)) return;
       near = true;
+      picked = true;
       if (key !== cur) { cur = key; setSource(); }
       const frame = reelVideo.parentElement.getBoundingClientRect();
       const navH = nav ? nav.offsetHeight : 0;
@@ -618,15 +627,13 @@
 
   /* ------------------------------------------------------------------ */
   /* Idea table section (index.html#stul-napadu, new in 0.1.15): the    */
-  /* Czech video (config.video.cases.stul) and the four-theme switcher  */
+  /* four-theme switcher (the video is a card in #video)                */
   /* ------------------------------------------------------------------ */
   const ideaSec = $('#stul-napadu.idea');
   if (ideaSec) {
-    const film = $('[data-idea-film]', ideaSec);
     const sw = $('[data-idea-switch]', ideaSec);
     const shot = $('[data-idea-shot]', ideaSec);
     const note = $('[data-idea-note]', ideaSec);
-    const S = ((C.video || {}).cases || {}).stul || {};
     const LOOKS = {
       shapes: {
         cs: { note: 'Výchozí vzhled: každý druh karty má svůj tvar a\u00a0barvu.', alt: shot ? shot.getAttribute('alt') : '' },
@@ -646,9 +653,8 @@
       },
     };
     let look = 'shapes';
-    let near = false; // the poster and the other looks are fetched only once the section gets close
+    let near = false; // the other looks are fetched only once the section gets close
     let preloaded = '';
-    const fv = film && $('video', film);
     const src = (k) => `assets/img/stul/${lang}-${k}.webp`;
     // all four looks of the current language, so a switch never waits for the network
     const preload = () => {
@@ -657,13 +663,6 @@
       Object.keys(LOOKS).forEach((k) => { const i = new Image(); i.decoding = 'async'; i.src = src(k); });
     };
     const render = () => {
-      if (film) {
-        const ok = !!(S.ready && S.ready[lang]);
-        film.hidden = !ok;
-        if (fv && !ok) fv.pause();
-        // data-poster: English visitors never download the Czech poster
-        if (fv && ok && near && fv.dataset.poster && !fv.getAttribute('poster')) fv.poster = fv.dataset.poster;
-      }
       if (near) preload();
       if (!shot || !sw) return;
       const t = LOOKS[look][lang];
@@ -679,55 +678,12 @@
     if ('IntersectionObserver' in window) {
       const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { near = true; render(); io.disconnect(); } }, { rootMargin: '800px 0px' });
       io.observe(ideaSec);
-      // the film pauses once it scrolls out of view, like the intro reel and the guide video
-      if (fv) {
-        let inView = false;
-        new IntersectionObserver(([e]) => {
-          const visible = e.intersectionRatio >= 0.25;
-          if (inView && !visible && !fv.paused && document.fullscreenElement !== fv) fv.pause();
-          inView = visible;
-        }, { threshold: [0, 0.25] }).observe(fv);
-      }
     } else near = true;
     render();
     langHooks.push(render);
   }
 
-  /* ------------------------------------------------------------------ */
-  /* Bublinárium section (index.html#bublinarium, new in 0.1.17): the   */
-  /* Czech video (config.video.cases.bub), hidden for other languages   */
-  /* ------------------------------------------------------------------ */
-  const bubSec = $('#bublinarium.bub');
-  const bubFilm = bubSec && $('[data-bub-film]', bubSec);
-  if (bubFilm) {
-    const S = ((C.video || {}).cases || {}).bub || {};
-    const fv = $('video', bubFilm);
-    let near = false; // the poster is fetched only once the section gets close
-    const render = () => {
-      const ok = !!(S.ready && S.ready[lang]);
-      bubFilm.hidden = !ok;
-      if (fv && !ok) fv.pause();
-      // data-poster: English visitors never download the Czech poster
-      if (fv && ok && near && fv.dataset.poster && !fv.getAttribute('poster')) fv.poster = fv.dataset.poster;
-    };
-    if ('IntersectionObserver' in window) {
-      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { near = true; render(); io.disconnect(); } }, { rootMargin: '800px 0px' });
-      io.observe(bubSec);
-      // the film pauses once it scrolls out of view, like the idea table film
-      if (fv) {
-        let inView = false;
-        new IntersectionObserver(([e]) => {
-          const visible = e.intersectionRatio >= 0.25;
-          if (inView && !visible && !fv.paused && document.fullscreenElement !== fv) fv.pause();
-          inView = visible;
-        }, { threshold: [0, 0.25] }).observe(fv);
-      }
-    } else near = true;
-    render();
-    langHooks.push(render);
-  }
-
-  // One player at a time: starting any video on the page pauses the others (the reel, the idea table film, release clips)
+  // One player at a time: starting any video on the page pauses the others (the reel, the guide video, release clips)
   document.addEventListener('play', (e) => { $$('video').forEach((v) => { if (v !== e.target && !v.paused) v.pause(); }); }, true);
 
   /* ------------------------------------------------------------------ */
@@ -857,6 +813,13 @@
   if (form) {
     // iOS Safari ignores display:none on <option>, so drop the topics of the other mode instead of hiding them.
     $$(root.hasAttribute('data-pilot') ? 'option[data-pilot-hide]' : 'option[data-pilot-only]', form).forEach((o) => o.remove());
+    // The button and note say "Write an email" (opens the e-mail app) unless a form endpoint really sends the message.
+    // Only then is the e-mail field shown and required: in mailto mode the visitor's own mail app sends their address.
+    if (C.formEndpoint) {
+      $$('[data-form-mail]', form).forEach((el) => { el.hidden = true; });
+      $$('[data-form-send]', form).forEach((el) => { el.hidden = false; });
+      $('#f-email', form).required = true;
+    }
     const status = $('[data-form-status]', form);
     const setStatus = (msg, cls) => { status.textContent = msg; status.className = `form__status ${cls || ''}`; };
     form.addEventListener('input', (e) => { const f = e.target.closest('.field'); if (f) f.classList.remove('is-invalid'); });
@@ -870,10 +833,10 @@
       const topic = form.querySelector('#f-topic').selectedOptions[0].textContent.trim();
       const bad = [];
       if (!name) bad.push('#f-name');
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) bad.push('#f-email');
+      if (C.formEndpoint && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) bad.push('#f-email');
       if (!message) bad.push('#f-msg');
       bad.forEach((s) => $(s, form).closest('.field').classList.add('is-invalid'));
-      if (bad.length) { setStatus(t('formInvalid'), 'err'); $(bad[0], form).focus(); return; }
+      if (bad.length) { setStatus(t(C.formEndpoint ? 'formInvalid' : 'formInvalidMail'), 'err'); $(bad[0], form).focus(); return; }
 
       if (C.formEndpoint) {
         setStatus(t('formSending'));
@@ -889,7 +852,7 @@
         } catch (err) { setStatus(t('formErr'), 'err'); }
         return;
       }
-      const body = `${message}\n\n${name} <${email}>`;
+      const body = `${message}\n\n${name}`;
       location.href = `mailto:${C.email}?subject=${encodeURIComponent(`Eiddie: ${topic}`)}&body=${encodeURIComponent(body)}`;
       setStatus(t('formMailto'), 'ok');
     });
@@ -960,6 +923,8 @@
   /* ------------------------------------------------------------------ */
   /* FAQ accordion with height animation                                 */
   /* ------------------------------------------------------------------ */
+  // One answer starts open: in pilot mode the install warning (first), so the payment answer opened for sale mode closes.
+  if (root.hasAttribute('data-pilot')) $$('.faq details[data-faq-sale-open]').forEach((d) => { d.open = false; });
   $$('.faq details').forEach((d) => {
     const s = $('summary', d);
     const a = $('.faq__a', d);
@@ -981,43 +946,33 @@
   });
 
   /* ------------------------------------------------------------------ */
-  /* Typers (hero outline row, diacritics search tile)                   */
+  /* Pillar key under the hero slogan (index.html .pkey). Hover and focus */
+  /* show a meaning by CSS alone; here a tap toggles one (.is-open), a   */
+  /* tap elsewhere closes it, and Escape hides it until the next move.   */
   /* ------------------------------------------------------------------ */
-  function heroTyper() {
-    const el = $('[data-typer]');
-    if (!el) return;
-    const pill = $('[data-typer-pill]');
-    let timer;
-    let run = 0;
-    const start = () => {
-      clearTimeout(timer);
-      const id = ++run;
-      const text = el.dataset[lang === 'en' ? 'typeEn' : 'typeCs'];
-      if (reduced) { el.textContent = text; pill.classList.remove('is-hidden'); return; }
-      let i = 0;
-      el.textContent = '';
-      pill.classList.add('is-hidden');
-      const type = () => {
-        if (id !== run) return;
-        if (i <= text.length) { el.textContent = text.slice(0, i++); timer = setTimeout(type, 45 + Math.random() * 55); }
-        else timer = setTimeout(() => { pill.classList.remove('is-hidden'); timer = setTimeout(erase, 3200); }, 350);
-      };
-      const erase = () => {
-        if (id !== run) return;
-        pill.classList.add('is-hidden');
-        const del = () => {
-          if (id !== run) return;
-          if (i > 0) { el.textContent = text.slice(0, --i); timer = setTimeout(del, 18); }
-          else timer = setTimeout(type, 600);
-        };
-        timer = setTimeout(del, 300);
-      };
-      timer = setTimeout(type, 1400);
-    };
-    langHooks.push(start);
-    start();
+  const pkey = $('.pkey');
+  if (pkey) {
+    const items = $$('li', pkey);
+    const close = () => items.forEach((li) => li.classList.remove('is-open'));
+    pkey.addEventListener('click', (e) => {
+      const btn = e.target.closest('.pkey__btn');
+      if (!btn) return;
+      const li = btn.parentElement;
+      const open = !li.classList.contains('is-open');
+      close();
+      li.classList.toggle('is-open', open);
+      pkey.classList.remove('is-quiet');
+    });
+    document.addEventListener('click', (e) => { if (!pkey.contains(e.target)) close(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { close(); pkey.classList.add('is-quiet'); } });
+    pkey.addEventListener('focusin', () => pkey.classList.remove('is-quiet'));
+    pkey.addEventListener('pointerenter', () => pkey.classList.remove('is-quiet'));
   }
-  heroTyper();
+
+  /* ------------------------------------------------------------------ */
+  /* Typer (diacritics search tile): types once and then rests, so     */
+  /* nothing on the page loops on its own.                              */
+  /* ------------------------------------------------------------------ */
 
   function diaTyper() {
     const box = $('[data-dia]');
@@ -1026,11 +981,12 @@
     let timer;
     let run = 0;
     let visible = false;
+    let typed = false;
     const start = () => {
       clearTimeout(timer);
       const id = ++run;
       const q = box.dataset[lang === 'en' ? 'qEn' : 'qCs'];
-      if (reduced) { out.textContent = q; box.classList.add('is-found'); return; }
+      if (reduced || typed) { out.textContent = q; box.classList.add('is-found', 'is-typed'); return; }
       let i = 0;
       out.textContent = '';
       box.classList.remove('is-found');
@@ -1038,10 +994,7 @@
         if (id !== run) return;
         if (!visible) { timer = setTimeout(step, 400); return; }
         if (i <= q.length) { out.textContent = q.slice(0, i++); timer = setTimeout(step, 110); }
-        else {
-          box.classList.add('is-found');
-          timer = setTimeout(() => { if (id === run) { i = 0; out.textContent = ''; box.classList.remove('is-found'); timer = setTimeout(step, 700); } }, 3000);
-        }
+        else { typed = true; box.classList.add('is-found', 'is-typed'); }
       };
       timer = setTimeout(step, 500);
     };
@@ -1052,20 +1005,17 @@
   diaTyper();
 
   /* ------------------------------------------------------------------ */
-  /* Bento tiles: spotlight + start CSS loops only while visible         */
+  /* Bento tiles: each small demo plays once when it comes into view and */
+  /* then keeps its finished state (CSS, .is-in)                         */
   /* ------------------------------------------------------------------ */
   const tileIO = new IntersectionObserver((entries) => {
-    entries.forEach((e) => e.target.classList.toggle('is-in', e.isIntersecting));
-  }, { rootMargin: '0px 0px -10% 0px' });
-  $$('[data-tile]').forEach((tile) => {
-    tileIO.observe(tile);
-    if (!finePointer) return;
-    tile.addEventListener('pointermove', (e) => {
-      const r = tile.getBoundingClientRect();
-      tile.style.setProperty('--mx', `${e.clientX - r.left}px`);
-      tile.style.setProperty('--my', `${e.clientY - r.top}px`);
+    entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      e.target.classList.add('is-in');
+      tileIO.unobserve(e.target);
     });
-  });
+  }, { rootMargin: '0px 0px -15% 0px' });
+  $$('[data-tile]').forEach((tile) => tileIO.observe(tile));
 
   /* ------------------------------------------------------------------ */
   /* Little joys (#radosti): talking mascots and small live demos        */
@@ -1119,37 +1069,56 @@
       timers.set(svg, setTimeout(() => svg.setAttribute('data-mood', 'idle'), ms));
     }
 
-    /* Small mascots inside the demos */
-    function miniSay(id, cs, en, ms = 4200) {
-      const m = $(`[data-joy-mini="${id}"]`, joy);
-      if (!m) return;
-      $('[data-joy-mini-text]', m).textContent = L(cs, en);
-      m.classList.add('is-saying');
-      happy($('.mc-fig', m));
-      clearTimeout(timers.get(m));
-      timers.set(m, setTimeout(() => m.classList.remove('is-saying'), ms));
+    /* The mascots speak only after a click: on themselves, or on the demo they sit in. One speech bubble at a
+       time across the section, and every bubble is in the flow of its demo (it pushes, never covers). Screen
+       readers hear each line once through one polite live region. */
+    const live = document.createElement('span');
+    live.className = 'sr-only';
+    live.setAttribute('aria-live', 'polite');
+    joy.appendChild(live);
+    const announce = (text) => { live.textContent = ''; requestAnimationFrame(() => { live.textContent = text; }); };
+    const MINI_NAMES = { nitka: 'Nitka', drobek: 'Drobek', dalibor: 'Dalibor', inka: 'Inka' };
+    let miniTalking = null; // { id, cs, en }
+    let hushGang = () => {};
+    function hushMinis(except) {
+      $$('[data-joy-mini-say]', joy).forEach((p) => { if (p.dataset.joyMiniSay !== except) p.hidden = true; });
+      if (!except) miniTalking = null;
     }
-
-    /* The small mascots say hello once when their demo comes into view, and answer a click */
-    const HELLO = {
-      nitka: ['Nevíš, čím začít? Hoď kostkou a vybírat nebudeš muset.', 'Don’t know where to start? Roll the dice and you won’t have to choose.'],
-      drobek: ['Pět minut zvládne každý. I já, a to spím šestnáct hodin denně.', 'Anyone can do five minutes. Even me, and I sleep sixteen hours a day.'],
-      dalibor: ['Dobrý den. Kmeny srovnané, tagy taky. Odškrtni první.', 'Good day. Logs stacked, tags too. Tick the first one.'],
-      inka: ['Ahoj! Zkus jiný svátek. Mám na každý jednu ruku.', 'Hi! Try another holiday. I’ve got an arm for each.'],
-    };
+    function renderMini() {
+      if (!miniTalking) return;
+      const p = $(`[data-joy-mini-say="${miniTalking.id}"]`, joy);
+      p.innerHTML = `<b>${MINI_NAMES[miniTalking.id]}</b> `;
+      p.append(L(miniTalking.cs, miniTalking.en));
+    }
+    function miniSay(id, cs, en) {
+      const m = $(`[data-joy-mini="${id}"]`, joy);
+      const p = $(`[data-joy-mini-say="${id}"]`, joy);
+      if (!m || !p) return;
+      hushGang();
+      hushMinis(id);
+      miniTalking = { id, cs, en };
+      renderMini();
+      p.hidden = false;
+      announce(`${MINI_NAMES[id]}: ${L(cs, en)}`);
+      happy($('.mc-fig', m));
+    }
+    langHooks.push(renderMini);
+    const miniPokes = {};
     $$('[data-joy-mini]', joy).forEach((m) => {
       const id = m.dataset.joyMini;
-      m.style.cursor = 'pointer';
-      m.addEventListener('click', () => { const p = GANG[id].poke; miniSay(id, p[0], p[1], 2600); });
-      const io = new IntersectionObserver((es) => {
-        if (!es[0].isIntersecting) return;
-        io.disconnect();
-        setTimeout(() => { if (!m.classList.contains('is-saying')) miniSay(id, HELLO[id][0], HELLO[id][1]); }, 900);
-      }, { threshold: 1 });
-      io.observe(m);
+      m.addEventListener('click', () => {
+        // First click: the poke line, then their usual lines in turn
+        const n = (miniPokes[id] = (miniPokes[id] || 0) + 1);
+        const g = GANG[id];
+        if (n === 1) miniSay(id, g.poke[0], g.poke[1]);
+        else miniSay(id, g.cs[(n - 2) % g.cs.length], g.en[(n - 2) % g.en.length]);
+      });
     });
 
-    /* ---------- the gang: talks on its own while in view, answers a click ---------- */
+    /* Idle animations of the figures run only while the section is near the screen */
+    new IntersectionObserver(([e]) => joy.classList.toggle('is-away', !e.isIntersecting), { rootMargin: '200px 0px' }).observe(joy);
+
+    /* ---------- the gang: says something only when clicked ---------- */
     const GANG = {
       ema: {
         cs: ['Dobrý den. Čárky nabroušené, nadpisy vyleštěné.', 'Krátké věty jsou jako krátké procházky. Nikdo se z nich nevrací unavený.', 'Dnes 3 hotové úkoly. Tohle si zaslouží nadpis první úrovně.', 'Dnešní denní poznámka je zatím prázdná. Jedna věta stačí, klidně blbá. Nikomu to neřeknu.'],
@@ -1187,22 +1156,34 @@
         poke: ['Nezamotej mě!', 'Don’t tangle me up!'],
       },
     };
-    const gang = $('[data-joy-gang]', joy);
     const say = $('.joy-say', joy);
     const chars = $$('.joy-char', joy);
-    let talking = null; // { id, line index or 'poke' }
+    let talking = null; // { id, line index or 'poke' }, null = waiting for a click
     let pokes = {};
     function renderSay() {
-      if (!talking) return;
+      say.classList.toggle('is-idle', !talking);
+      if (!talking) {
+        $('[data-joy-who]', say).textContent = '';
+        $('[data-joy-text]', say).textContent = L('Klikni na postavičku a ozve se.', 'Click a character and they’ll say something.');
+        return;
+      }
       const c = chars.find((b) => b.dataset.char === talking.id);
       const g = GANG[talking.id];
       const text = talking.i === 'poke' ? g.poke[lang === 'en' ? 1 : 0] : g[lang][talking.i % g[lang].length];
       $('[data-joy-who]', say).innerHTML = `${c.dataset.name} <small>${c.dataset[lang === 'en' ? 'subEn' : 'subCs']}</small>`;
       $('[data-joy-text]', say).textContent = text;
     }
+    // A small mascot speaking elsewhere puts the gang's bubble back to its quiet prompt (one voice at a time)
+    hushGang = () => {
+      if (!talking) return;
+      talking = null;
+      chars.forEach((b) => b.classList.remove('is-talking'));
+      renderSay();
+    };
     function speak(id, i) {
       const c = chars.find((b) => b.dataset.char === id);
       if (!c) return;
+      hushMinis();
       say.classList.add('is-swap');
       setTimeout(() => {
         talking = { id, i };
@@ -1211,37 +1192,18 @@
         const cr = c.getBoundingClientRect();
         say.style.setProperty('--x', `${cr.left + cr.width / 2 - sr.left}px`);
         say.classList.remove('is-swap');
-      }, reduced ? 0 : 180);
+        announce(`${c.dataset.name}: ${$('[data-joy-text]', say).textContent}`);
+      }, reduced ? 0 : 160);
       chars.forEach((b) => b.classList.toggle('is-talking', b === c));
       happy($('.mc-fig', c));
     }
-    let order = [];
-    let lastAuto = 'nitka';
-    function autoTalk() {
-      if (!order.length) order = Object.keys(GANG).filter((k) => k !== lastAuto).sort(() => Math.random() - 0.5);
-      lastAuto = order.shift();
-      speak(lastAuto, (Math.random() * 4) | 0);
-    }
-    let gangVisible = false;
-    let holdUntil = 0;
-    let gangTimer = null;
-    const tick = () => {
-      if (gangVisible && !document.hidden && Date.now() > holdUntil) autoTalk();
-    };
-    new IntersectionObserver((es) => {
-      gangVisible = es[0].isIntersecting;
-      if (gangVisible && !gangTimer) {
-        setTimeout(() => speak('nitka', 0), 500);
-        gangTimer = setInterval(tick, 5200);
-      }
-    }, { threshold: 0.35 }).observe(gang);
     chars.forEach((c) => c.addEventListener('click', () => {
       const id = c.dataset.char;
       pokes[id] = (pokes[id] || 0) + 1;
       speak(id, pokes[id] === 1 ? 'poke' : pokes[id] - 2);
-      holdUntil = Date.now() + 9000;
     }));
-    talking = { id: 'nitka', i: 0 };
+    // The bubble's own aria-live would repeat every line; the shared live region above announces them instead
+    say.removeAttribute('aria-live');
     renderSay();
     langHooks.push(renderSay);
 
@@ -1250,7 +1212,7 @@
       { cs: 'Odepsat účetní na e-mail', en: 'Reply to the accountant’s e-mail', tag: ['Práce', 'Work'], pill: ['po termínu', 'overdue', 'red'] },
       { cs: 'Vybrat dárek pro mámu', en: 'Pick a present for Mum', tag: ['Osobní', 'Personal'], pill: ['High', 'High', 'red'] },
       { cs: 'Přečíst kapitolu z Jak si dělat chytré poznámky', en: 'Read a chapter of How to Take Smart Notes', tag: ['Čtení', 'Reading'], pill: ['Low', 'Low', 'teal'] },
-      { cs: 'Zavolat do tiskárny kvůli samolepkám', en: 'Call the printer about the stickers', tag: ['Eiddie launch', 'Eiddie launch'], pill: ['zítra', 'tomorrow', 'blue'] },
+      { cs: 'Zavolat do tiskárny kvůli samolepkám', en: 'Call the printer about the stickers', tag: ['Workshop', 'Workshop'], pill: ['zítra', 'tomorrow', 'blue'] },
       { cs: 'Naplánovat víkend na horách', en: 'Plan the mountain weekend', tag: ['Osobní', 'Personal'], pill: ['Medium', 'Medium', 'yellow'] },
       { cs: 'Uklidit plochu počítače', en: 'Tidy up the desktop', tag: ['Domácnost', 'Home'], pill: ['Low', 'Low', 'teal'] },
     ];
@@ -1323,11 +1285,9 @@
       lamp.setAttribute('aria-label', L(`Lucerna: ${lt.words} ${czPl(lt.words, 'slovo', 'slova', 'slov')}`, `Lantern: ${lt.words} ${lt.words === 1 ? 'word' : 'words'}`));
       $('[data-joy-count]', lantern).textContent = L(`${lt.words} ${czPl(lt.words, 'slovo', 'slova', 'slov')} · světlo ${lv}/5`, `${lt.words} ${lt.words === 1 ? 'word' : 'words'} · light ${lv}/5`);
       $$('[data-motif]', lantern).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.motif === lt.motif)));
-      if (lv === 5 && !lt.lit) {
-        lt.lit = true;
-        litBubble.classList.add('is-on');
-        setTimeout(() => litBubble.classList.remove('is-on'), 4500);
-      }
+      // The "lit" note sits in the line under the text field (never over it) and stays while the light is full
+      if (lv === 5 && !lt.lit) lt.lit = true;
+      litBubble.hidden = lv < 5;
     }
     const countWords = () => { lt.words = (area.value.trim().match(/\S+/g) || []).length; if (lt.words < 50) lt.lit = false; renderLantern(); };
     area.addEventListener('input', countWords);
@@ -1476,11 +1436,8 @@
       effect(o.fx);
       miniSay('inka', o.inka[0], o.inka[1]);
     }
+    // Nothing plays by itself: a holiday (and Inka's line) only after a click
     $$('[data-occ]', stage).forEach((b) => b.addEventListener('click', () => playOcc(b.dataset.occ)));
-    let seasonSeen = false;
-    new IntersectionObserver((es) => {
-      if (es[0].isIntersecting && !seasonSeen) { seasonSeen = true; setTimeout(() => playOcc('halloween'), 400); }
-    }, { threshold: 0.6 }).observe(stage);
     renderSeason();
     langHooks.push(renderSeason);
 
@@ -1512,21 +1469,8 @@
     $$('.brand').forEach((b) => b.addEventListener('click', () => eggClick($('img', b) || b)));
   }
 
-  /* Magnetic buttons */
-  if (finePointer && !reduced) {
-    $$('[data-magnetic]').forEach((b) => {
-      b.addEventListener('pointermove', (e) => {
-        const r = b.getBoundingClientRect();
-        const x = (e.clientX - r.left - r.width / 2) * 0.18;
-        const y = (e.clientY - r.top - r.height / 2) * 0.3;
-        b.style.transform = `translate(${x}px, ${y - 2}px)`;
-      });
-      b.addEventListener('pointerleave', () => { b.style.transform = ''; });
-    });
-  }
-
   /* ------------------------------------------------------------------ */
-  /* Counters                                                            */
+  /* Measured numbers: formatted for the language (they don't count up)  */
   /* ------------------------------------------------------------------ */
   const counters = $$('[data-count]');
   const fmtCount = (el, v) => {
@@ -1534,7 +1478,7 @@
     el.textContent = v.toLocaleString(t('locale'), { minimumFractionDigits: dec, maximumFractionDigits: dec });
   };
   counters.forEach((el) => fmtCount(el, Number(el.dataset.count)));
-  langHooks.push(() => counters.forEach((el) => { if (!el._counting) fmtCount(el, Number(el.dataset.count)); }));
+  langHooks.push(() => counters.forEach((el) => fmtCount(el, Number(el.dataset.count))));
 
   /* ------------------------------------------------------------------ */
   /* Weave: tangled threads straighten into rows behind the logo        */
@@ -1578,10 +1522,32 @@
         el.setAttribute('d', d);
       });
       const lp = clamp((p - 0.62) / 0.38, 0, 1);
+      const le = 1 - Math.pow(1 - lp, 4); // ease-out-quart: the logo settles, no bounce
       logo.style.opacity = String(lp);
-      logo.style.transform = `scale(${0.5 + lp * 0.5}) rotate(${(1 - lp) * -20}deg)`;
+      logo.style.transform = `scale(${0.7 + le * 0.3}) rotate(${(1 - le) * -10}deg)`;
     };
-    setWeave(anim ? 0 : 1);
+    // The page's one authored motion: when the weave comes into view, the tangled threads (notes scattered across
+    // apps) straighten once into the rows of the logo's thread and the E settles in. It runs on time, not on the
+    // scroll position, so it never stops half-tangled; reduced motion shows the finished state.
+    setWeave(reduced ? 1 : 0);
+    if (!reduced) {
+      const play = () => {
+        const t0 = performance.now();
+        const D = 2600;
+        const frame = (now) => {
+          const p = clamp((now - t0) / D, 0, 1);
+          setWeave(p);
+          if (p < 1) requestAnimationFrame(frame);
+        };
+        requestAnimationFrame(frame);
+      };
+      const wio = new IntersectionObserver(([e]) => {
+        if (!e.isIntersecting) return;
+        wio.disconnect();
+        play();
+      }, { threshold: 0.55 });
+      wio.observe($('.weave__svg', weave));
+    }
   }
 
   /* ------------------------------------------------------------------ */
@@ -1590,28 +1556,29 @@
   const morph = $('[data-morph]');
   const M = {
     cs: {
-      title: 'Spuštění aplikace Eiddie', crumb: 'Projekty /', tag: '#projekt', parent: 'Milníky',
+      // The same workshop prep as the hero mockup ("Retro pro podporu", a #workshop page)
+      title: 'Retro pro podporu', crumb: 'Workshopy /', tag: '#workshop', parent: 'Příprava',
       records: '5 záznamů', filter: 'Filtr', group: 'Seskupit', sort: 'Řadit',
       cols: ['Název', 'Status', 'Priorita', 'Termín', 'Štítky'], add: 'Nový záznam',
       fs: 'Status', fp: 'Priorita', fd: 'Termín',
-      section: 'Spuštění', noteT: 'Proč?', noteB: 'Jeden nástroj na odrážky, tabule i tabulky. Všechno v Markdownu.',
+      section: 'Retro', noteT: 'Cíl', noteB: 'Najít tři věci, které tým nejvíc brzdí.',
       l1: 'blokuje', l2: 'navazuje',
     },
     en: {
-      title: 'Eiddie launch', crumb: 'Projects /', tag: '#project', parent: 'Milestones',
+      title: 'Support team retro', crumb: 'Workshops /', tag: '#workshop', parent: 'Prep',
       records: '5 records', filter: 'Filter', group: 'Group', sort: 'Sort',
       cols: ['Name', 'Status', 'Priority', 'Due', 'Tags'], add: 'New record',
       fs: 'Status', fp: 'Priority', fd: 'Due',
-      section: 'Launch', noteT: 'Why?', noteB: 'One tool for outlines, boards and tables. All in Markdown.',
+      section: 'Retro', noteT: 'Goal', noteB: 'Find the three things that slow the team down most.',
       l1: 'blocks', l2: 'leads to',
     },
   };
   const ITEMS = [
-    { t: { cs: 'Doladit outliner', en: 'Finish outliner polish' }, s: 'Doing', p: 'High', d: { cs: 'po 5. 10.', en: 'Mon Oct 5' }, col: 1 },
-    { t: { cs: 'Kanban + kalendář', en: 'Kanban + calendar' }, s: 'Todo', p: 'High', d: { cs: 'pá 9. 10.', en: 'Fri Oct 9' }, col: 0 },
-    { t: { cs: 'Testy Markdownu', en: 'Markdown tests' }, s: 'Done', p: 'Medium', d: { cs: 'st 30. 9.', en: 'Wed Sep 30' }, col: 2 },
-    { t: { cs: 'Článek ke spuštění', en: 'Launch blog post' }, s: 'Todo', p: 'Low', d: { cs: 'pá 16. 10.', en: 'Fri Oct 16' }, col: 0 },
-    { t: { cs: 'Wireframy webu', en: 'Website wireframes' }, s: 'Doing', p: 'Medium', d: { cs: 'po 12. 10.', en: 'Mon Oct 12' }, col: 1 },
+    { t: { cs: 'Zamluvit zasedačku', en: 'Book the meeting room' }, s: 'Doing', p: 'High', d: { cs: 'po 7. 12.', en: 'Mon Dec 7' }, col: 1 },
+    { t: { cs: 'Otázky na check-in', en: 'Check-in questions' }, s: 'Todo', p: 'High', d: { cs: 'út 8. 12.', en: 'Tue Dec 8' }, col: 0 },
+    { t: { cs: 'Poslat týmu pozvánku', en: 'Send the team the invite' }, s: 'Done', p: 'Medium', d: { cs: 'pá 27. 11.', en: 'Fri Nov 27' }, col: 2 },
+    { t: { cs: 'Shrnutí pro klienta', en: 'Summary for the client' }, s: 'Todo', p: 'Low', d: { cs: 'po 14. 12.', en: 'Mon Dec 14' }, col: 0 },
+    { t: { cs: 'Lepíky a fixy', en: 'Sticky notes and markers' }, s: 'Doing', p: 'Medium', d: { cs: 'st 9. 12.', en: 'Wed Dec 9' }, col: 1 },
   ];
   const SP = { Todo: 'gray', Doing: 'blue', Done: 'green' };
   const PP = { High: 'red', Medium: 'yellow', Low: 'teal' };
@@ -1636,6 +1603,7 @@
     const stage = $('[data-stage]', morph);
     const wrap = $('[data-stage-wrap]', morph);
     const steps = $$('[data-step]', morph);
+    const stepList = $('[data-steps]', morph);
     const caption = $('[data-step-caption]', morph);
     const vsw = $('[data-vswitch]', morph);
     const vbtns = $$('button', vsw);
@@ -1650,6 +1618,12 @@
         <div class="mi__bg"></div><div class="mi__line"></div>
         <div class="mi__face f-ol"></div><div class="mi__face f-row"></div><div class="mi__face f-card"></div>
       </div>`).join('')}`;
+    // Phones and narrow tablets get .cstage instead: the same five tasks, one view at a time at 1:1 (style.css .cv)
+    const compactMQ = matchMedia('(max-width: 900px)');
+    const cstage = document.createElement('div');
+    cstage.className = 'cstage';
+    wrap.appendChild(cstage);
+    let cOn = 0;
     const decor = $$('[data-decor]', stage);
     const items = $$('[data-mi]', stage);
     const faces = [$$('.f-ol', stage), $$('.f-row', stage), $$('.f-card', stage)];
@@ -1710,20 +1684,77 @@
           <div class="m">${pill(it.p, PP[it.p])}${pill(it.d[lang], 'blue')}</div>`;
       });
       $$('.f-row', stage).forEach((r) => { r.style.height = '54px'; });
+      renderCompact();
     };
+    const KCOLS = [['Todo', '#8b8b98'], ['Doing', '#3b82f6'], ['Done', '#2f9e6a']];
+    function renderCompact() {
+      const m = M[lang];
+      const done = (it) => it.s === 'Done';
+      const cb = (it) => `<span class="cb${done(it) ? ' is-on' : ''}"></span>`;
+      const dc = (it) => (done(it) ? 'is-done' : '');
+      const card = (it, extra = '') => `<div class="cv__card ${dc(it)}"><span class="t">${it.t[lang]}</span>${extra}</div>`;
+      cstage.innerHTML = `
+        <div class="cv cv--ol" data-cv>
+          <div class="cv__title">${m.title}</div>
+          <div class="cv__sub">${m.crumb} ${pill(m.tag, 'purple')}</div>
+          <div class="cv__parent">${m.parent}</div>
+          <ul class="cv__ol">${ITEMS.map((it) => `<li class="${dc(it)}">
+            <div class="l1">${cb(it)}<span class="tt">${it.t[lang]}</span>${pill('#task', 'blue')}</div>
+            <div class="l2">${pill(it.s, SP[it.s])}${pill(it.p, PP[it.p])}${pill(it.d[lang], 'blue')}</div>
+          </li>`).join('')}</ul>
+        </div>
+        <div class="cv" data-cv>
+          <div class="cv__bar"><b>#task</b><span>${m.records}</span></div>
+          <div class="cv__table">
+            <span class="th">${m.cols[0]}</span><span class="th">${m.cols[1]}</span><span class="th">${m.cols[3]}</span>
+            ${ITEMS.map((it) => `<span class="${dc(it)}">${cb(it)}<span class="t">${it.t[lang]}</span></span><span>${pill(it.s, SP[it.s])}</span><span>${it.d[lang]}</span>`).join('')}
+          </div>
+        </div>
+        <div class="cv" data-cv>
+          <div class="cv__cols">${KCOLS.map(([n, c], ci) => {
+            const its = ITEMS.filter((it) => it.col === ci);
+            return `<div class="cv__col"><header><i style="background:${c}"></i>${n}<span>${its.length}</span></header>${its.map((it) => card(it, pill(it.p, PP[it.p]))).join('')}</div>`;
+          }).join('')}</div>
+        </div>
+        <div class="cv cv--board" data-cv>
+          <div class="cv__section"><b>${m.section}</b>${ITEMS.map((it) => card(it)).join('')}</div>
+          <div class="cv__note"><b>${m.noteT}</b>${m.noteB}</div>
+        </div>`;
+      $$('[data-cv]', cstage).forEach((v, i) => v.classList.toggle('is-on', i === cOn));
+    }
     renderStage();
 
-    // Fit the 1000 × 600 canvas into the window
+    // Fit the 1000 × 600 canvas into the window and into the viewport height, so the whole demo is in view.
+    // Re-run whenever the window's width changes (any cause: resize, rotation, the 900 px switch, web fonts), not
+    // only on window resize, so 1440 → 390 never leaves a clipped or oversized stage. Phones use .cstage (no scaling).
+    let lastW = -1;
+    let lastH = -1;
     const fit = () => {
       const w = wrap.clientWidth;
-      const pinned = matchMedia('(min-width: 901px)').matches;
-      const maxH = pinned ? Math.max(320, innerHeight - 200) : Infinity;
+      if (compactMQ.matches || !w) {
+        stage.style.transform = '';
+        wrap.style.height = '';
+        lastW = -1;
+        return;
+      }
+      if (w === lastW && innerHeight === lastH) return;
+      lastW = w;
+      lastH = innerHeight;
+      const maxH = Math.max(320, innerHeight - 200);
       const s = Math.min(w / 1000, maxH / 600);
       stage.style.transform = `translateX(${Math.max(0, (w - 1000 * s) / 2)}px) scale(${s})`;
       wrap.style.height = `${Math.round(600 * s)}px`;
     };
     fit();
-    addEventListener('resize', fit);
+    let fitQueued = false;
+    const queueFit = () => {
+      if (fitQueued) return;
+      fitQueued = true;
+      requestAnimationFrame(() => { fitQueued = false; fit(); });
+    };
+    if ('ResizeObserver' in window) new ResizeObserver(queueFit).observe(wrap);
+    addEventListener('resize', queueFit);
+    if (compactMQ.addEventListener) compactMQ.addEventListener('change', queueFit);
 
     const moveIndicator = (k) => {
       const b = vbtns[k];
@@ -1732,16 +1763,24 @@
       ind.style.transform = `translateX(${b.offsetLeft - 3}px)`;
     };
     let active = -1;
+    // Phone caption (under the window): the step's name, then what the view shows
+    const captionHTML = (k) => `<b>${$('h3', steps[k]).textContent.trim()}.</b> ${$('p', steps[k]).innerHTML}`;
     const setActive = (k) => {
       if (k === active) return;
       active = k;
-      steps.forEach((s, i) => s.classList.toggle('is-active', i === k));
-      if (caption) caption.innerHTML = $('p', steps[k]).innerHTML;
+      steps.forEach((s, i) => {
+        s.classList.toggle('is-active', i === k);
+        const b = $('.step__btn', s);
+        if (b) b.setAttribute('aria-pressed', String(i === k));
+      });
+      if (caption) caption.innerHTML = captionHTML(k);
+      cOn = k;
+      $$('[data-cv]', cstage).forEach((v, i) => v.classList.toggle('is-on', i === k));
       moveIndicator(k);
     };
     langHooks.push(() => {
       renderStage();
-      if (caption && active >= 0) caption.innerHTML = $('p', steps[active]).innerHTML;
+      if (caption && active >= 0) caption.innerHTML = captionHTML(active);
       requestAnimationFrame(() => moveIndicator(Math.max(0, active)));
       if (!anim) applyState(Math.max(0, active));
     });
@@ -1759,13 +1798,13 @@
       });
       decor.forEach((d, i) => { d.style.opacity = i === k ? 1 : 0; d.style.visibility = i === k ? 'visible' : 'hidden'; });
       $$('[data-arrow]', stage).forEach((p) => { p.style.strokeDasharray = 'none'; });
+      stepList.style.setProperty('--tp', String(k / 3));
     };
 
     if (!anim) {
       applyState(0);
       setActive(0);
       applyStep = (k) => { applyState(k); setActive(k); };
-      steps.forEach((s, k) => s.addEventListener('click', () => applyStep(k)));
     } else {
       // Build one timeline with a hold on every state; scroll scrubs it on desktop.
       const HOLD = 0.4;
@@ -1818,153 +1857,55 @@
           let k = 0;
           starts.forEach((s, i) => { if (time >= s + TR * 0.5) k = i + 1; });
           setActive(k);
-          steps.forEach((s, i) => {
-            const ws = i === 0 ? 0 : starts[i - 1] + TR * 0.5;
-            const we = i === 3 ? TOTAL : starts[i] + TR * 0.5;
-            s.style.setProperty('--p', clamp((time - ws) / (we - ws), 0, 1).toFixed(3));
-          });
+          stepList.style.setProperty('--tp', clamp(time / TOTAL, 0, 1).toFixed(3));
         };
         tl.eventCallback('onUpdate', update);
         update();
         return { tl, labels, TOTAL };
       };
 
-      const mm = gsap.matchMedia();
-      mm.add('(min-width: 901px)', () => {
-        const { tl, labels: L, TOTAL: total } = build();
-        const st = ST.create({
-          trigger: morph,
-          start: 'top top',
-          end: () => `+=${Math.round(innerHeight * 3.4)}`,
-          pin: true,
-          scrub: 0.8,
-          animation: tl,
-          refreshPriority: 10,
-          snap: { snapTo: L.map((x) => x / total), inertia: false, duration: { min: 0.25, max: 0.8 }, delay: 0.15, ease: 'power1.inOut' },
-        });
-        applyStep = (k) => scrollToY(st.start + (st.end - st.start) * (L[k] / total));
-        const handlers = steps.map((s, k) => { const h = () => applyStep(k); s.addEventListener('click', h); return h; });
-        return () => steps.forEach((s, k) => s.removeEventListener('click', handlers[k]));
-      });
-      mm.add('(max-width: 900px)', () => {
-        const { tl, labels: L } = build();
-        let k = 0;
-        let timer;
-        let visible = false;
-        // Autoplay until the visitor picks a view themselves; then the chosen view stays (WCAG 2.2.2) and,
-        // only from then on, the caption is announced (no screen reader chatter every 3.6 s).
-        let manual = false;
-        const go = (n) => {
-          clearTimeout(timer);
-          gsap.killTweensOf([stage, tl]);
-          if (n === 0 && k !== 0) {
-            gsap.to(stage, { opacity: 0, duration: 0.3, onComplete: () => { tl.seek(0, false); gsap.to(stage, { opacity: 1, duration: 0.4 }); } });
-          } else {
-            gsap.set(stage, { opacity: 1 });
-            tl.tweenTo(L[n], { duration: 1.3, ease: 'power2.inOut' });
-          }
-          k = n;
-          if (visible && !manual) timer = setTimeout(() => go((k + 1) % 4), 3600);
-        };
-        const io = new IntersectionObserver(([e]) => {
-          visible = e.isIntersecting;
-          clearTimeout(timer);
-          if (visible && !manual) timer = setTimeout(() => go((k + 1) % 4), 2000);
-        }, { threshold: 0.4 });
-        io.observe(wrap);
-        applyStep = (n) => {
-          manual = true;
-          go(n);
-        };
-        const handlers = steps.map((s, n) => { const h = () => applyStep(n); s.addEventListener('click', h); return h; });
-        return () => {
-          io.disconnect();
-          clearTimeout(timer);
-          steps.forEach((s, n) => s.removeEventListener('click', handlers[n]));
-        };
-      });
+      // The visitor drives it: no scroll pinning, no autoplay. A step or a view button plays the morph from the
+      // current view to the chosen one (through the views in between, so the same five rows visibly travel),
+      // and the chosen view stays. Longer jumps take a little longer, never more than about two seconds.
+      const { tl, labels: L } = build();
+      const SPAN = HOLD + TR;
+      applyStep = (n) => {
+        const dist = Math.abs(L[n] - tl.time()) / SPAN;
+        if (dist < 0.02) return;
+        gsap.killTweensOf(tl);
+        // Phones show one view at a time (.cstage): jump straight there instead of passing through the others
+        if (compactMQ.matches) { tl.seek(L[n], false); return; }
+        tl.tweenTo(L[n], { duration: 0.55 + 0.5 * Math.min(dist, 3), ease: 'power2.inOut' });
+      };
     }
-    // The view buttons in the window bar drive the same state as the steps: on desktop they scroll the pinned
-    // section to that view (the scrub plays the morph), on mobile they jump the carousel and stop its autoplay.
-    // applyStep is reassigned per mode, so one listener always reaches the current implementation.
-    // The visible caption is not a live region (on phones it changes on every autoplay step and while the
-    // timeline passes the views in between); the chosen view is announced once here.
+    // Steps (the whole card is a click target; the button inside gives keyboard access) and the view buttons in the
+    // window bar drive the same state. The visible caption is not a live region (it passes the views in between);
+    // the chosen view is announced once here.
     const viewStatus = $('[data-view-status]', morph);
-    vbtns.forEach((b, k) => b.addEventListener('click', () => {
+    const choose = (k) => {
       applyStep(k);
       if (viewStatus) viewStatus.textContent = `${$('h3', steps[k]).textContent.trim()}: ${$('p', steps[k]).textContent.trim()}`;
-    }));
+    };
+    steps.forEach((s, k) => s.addEventListener('click', () => choose(k)));
+    vbtns.forEach((b, k) => b.addEventListener('click', () => choose(k)));
     // Button widths change with the web font and at the 900 px breakpoint (icon-only below it)
     const remeasure = () => moveIndicator(Math.max(0, active));
     requestAnimationFrame(remeasure);
     addEventListener('resize', () => requestAnimationFrame(remeasure));
+    if ('ResizeObserver' in window) new ResizeObserver(() => requestAnimationFrame(remeasure)).observe(vsw);
     if (document.fonts) document.fonts.ready.then(remeasure);
   }
 
   /* ------------------------------------------------------------------ */
-  /* Word splitter for headings (keeps &nbsp; pairs together)            */
-  /* ------------------------------------------------------------------ */
-  function splitWords(el) {
-    const walk = (node) => {
-      Array.from(node.childNodes).forEach((n) => {
-        if (n.nodeType === 3) {
-          const frag = document.createDocumentFragment();
-          n.textContent.split(/([ \t\n\r]+)/).forEach((p) => {
-            if (!p) return;
-            if (/^[ \t\n\r]+$/.test(p)) { frag.appendChild(document.createTextNode(p)); return; }
-            if (/^[.,:;!?…)\]“”"’]+$/.test(p)) {
-              // Punctuation right after an element (e.g. "</em>.") stays inline so it never wraps alone.
-              const sp = document.createElement('span');
-              sp.className = 'wp';
-              sp.textContent = p;
-              frag.appendChild(sp);
-              return;
-            }
-            const w = document.createElement('span');
-            w.className = 'w';
-            const i = document.createElement('span');
-            i.className = 'wi';
-            i.textContent = p;
-            w.appendChild(i);
-            frag.appendChild(w);
-          });
-          n.replaceWith(frag);
-        } else if (n.nodeType === 1 && n.tagName !== 'BR' && !n.classList.contains('w')) walk(n); // .w = already split in the markup (slogan initials)
-      });
-    };
-    walk(el);
-    // The words are inline-blocks, so a line may still break between "</em>" and its ".": wrap the last word of the
-    // element together with the punctuation in a no-wrap span (in a shallow copy of the <em>, styles stay the same).
-    $$('.wp', el).forEach((sp) => {
-      const prev = sp.previousSibling;
-      if (!prev || prev.nodeType !== 1) return;
-      const last = prev.classList.contains('w') ? prev : $$('.w', prev).pop();
-      if (!last) return;
-      const nb = document.createElement('span');
-      nb.className = 'nb';
-      prev.after(nb);
-      let host = nb;
-      const chain = [];
-      for (let p = last.parentElement; p && p !== prev.parentElement; p = p.parentElement) chain.unshift(p);
-      chain.forEach((p) => { const c = p.cloneNode(false); host.appendChild(c); host = c; });
-      host.appendChild(last);
-      nb.appendChild(sp);
-      if (prev !== last && !prev.textContent.trim()) prev.remove();
-    });
-    el.classList.add('is-split');
-    return $$('.wi', el);
-  }
-
-  /* ------------------------------------------------------------------ */
-  /* Apply language now (before splitting headings)                      */
+  /* Apply language now                                                  */
   /* ------------------------------------------------------------------ */
   applyLang();
 
   /* ------------------------------------------------------------------ */
-  /* Scroll-driven animations (GSAP)                                     */
+  /* Scroll-linked bits (GSAP): only the reading-progress bar. Headings, */
+  /* sections and the hero no longer animate in; they are simply there.  */
   /* ------------------------------------------------------------------ */
   if (!anim) {
-    $$('[data-hero-in], [data-hero-visual], [data-hero-title]').forEach((el) => { el.style.opacity = 1; });
     // Deep link without GSAP (start.html#databases from the app, or reduced motion): the browser scrolls to the fragment
     // before web fonts and the language switch settle, so the section ends up lower. Jump once more when everything
     // has loaded, unless the visitor has scrolled on their own by then.
@@ -1983,95 +1924,6 @@
     return;
   }
 
-  // Hero intro (landing page only)
-  if ($('.hero')) {
-    const heroTitle = $('[data-hero-title]');
-    const heroWords = heroTitle ? splitWords(heroTitle) : [];
-    const heroIn = $$('[data-hero-in]');
-    const heroVisual = $('[data-hero-visual]');
-    const floats = $$('[data-float]');
-    gsap.set(heroWords, { yPercent: 115 });
-    if (heroTitle) gsap.set(heroTitle, { opacity: 1 });
-    gsap.set(heroIn, { opacity: 0, y: 22 });
-    gsap.set(heroVisual, { opacity: 0, y: 70 });
-    gsap.set(floats, { opacity: 0, scale: 0.85 });
-    const intro = () => {
-      gsap.timeline({ defaults: { ease: 'power4.out' } })
-        .to(heroIn[0], { opacity: 1, y: 0, duration: 0.8 }, 0)
-        .to(heroWords, { yPercent: 0, duration: 1.1, stagger: 0.07, onStart: () => heroTitle.classList.add('is-shown') }, 0.08)
-        .to(heroIn.slice(1), { opacity: 1, y: 0, duration: 0.9, stagger: 0.1 }, 0.45)
-        .to(heroVisual, { opacity: 1, y: 0, duration: 1.4, ease: 'power3.out' }, 0.6)
-        .to(floats, { opacity: 1, scale: 1, duration: 0.9, stagger: 0.12, ease: 'back.out(1.6)' }, 1.1);
-    };
-    Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), new Promise((r) => setTimeout(r, 700))]).then(intro);
-
-    // Hero: tilt flattens and chips drift as you scroll
-    const tilt = $('[data-hero-tilt]');
-    if (tilt) {
-      gsap.fromTo(tilt, { rotateX: 16, scale: 0.94 }, {
-        rotateX: 0, scale: 1, ease: 'none',
-        scrollTrigger: { trigger: heroVisual, start: 'top 92%', end: 'top 18%', scrub: 0.6 },
-      });
-    }
-    floats.forEach((f) => {
-      gsap.to(f, { y: Number(f.dataset.float), ease: 'none', scrollTrigger: { trigger: heroVisual, start: 'top 70%', end: 'bottom top', scrub: 0.6 } });
-    });
-    gsap.to('.aurora', { yPercent: 18, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
-  }
-
-  // Section headings: words rise out of a mask
-  $$('[data-split]').forEach((el) => {
-    let words = splitWords(el);
-    gsap.set(words, { yPercent: 115 });
-    ST.create({
-      trigger: el, start: 'top 86%', once: true,
-      onEnter: () => { el.classList.add('is-shown'); gsap.to(words, { yPercent: 0, duration: 1.05, ease: 'power4.out', stagger: 0.045 }); },
-    });
-    // A language switch puts the unsplit HTML back; without the .wi spans the <em> part of an .is-split heading
-    // has no gradient and stays transparent. Split it again and keep the reveal state.
-    langHooks.push(() => {
-      if (el.querySelector('.wi')) return;
-      words = splitWords(el);
-      if (!el.classList.contains('is-shown')) gsap.set(words, { yPercent: 115 });
-    });
-  });
-
-  // Generic reveals, batched so neighbours stagger
-  if ($('[data-reveal]')) {
-    gsap.set('[data-reveal]', { y: 34 });
-    ST.batch('[data-reveal]', {
-      start: 'top 90%', once: true,
-      onEnter: (batch) => gsap.to(batch, { opacity: 1, y: 0, duration: 0.95, ease: 'power3.out', stagger: 0.08, overwrite: true }),
-    });
-  }
-
-  // Weave untangles while scrolling
-  if (weave && setWeave) {
-    const w = { p: 0 };
-    gsap.to(w, {
-      p: 1, ease: 'none', onUpdate: () => setWeave(w.p),
-      scrollTrigger: { trigger: weave, start: 'top 85%', end: 'center 45%', scrub: 0.8 },
-    });
-  }
-
-  // Counters
-  counters.forEach((el) => {
-    const target = Number(el.dataset.count);
-    const o = { v: 0 };
-    fmtCount(el, 0);
-    ST.create({
-      trigger: el, start: 'top 90%', once: true,
-      onEnter: () => {
-        el._counting = true;
-        gsap.to(o, {
-          v: target, duration: 1.8, ease: 'power3.out',
-          onUpdate: () => fmtCount(el, el.dataset.decimals ? o.v : Math.round(o.v)),
-          onComplete: () => { el._counting = false; fmtCount(el, target); },
-        });
-      },
-    });
-  });
-
   // Progress bar via ScrollTrigger (keeps it in sync with Lenis)
   if (progress) {
     gsap.fromTo(progress, { scaleX: 0 }, { scaleX: 1, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: 0.2 } });
@@ -2079,7 +1931,7 @@
 
   // Deep link (index.html#pilot opened directly): ScrollTrigger.refresh() measures at scroll 0 and restores the
   // position it cached before the browser jumped to the fragment, so the visitor would land on the hero. Jump again
-  // after the final measurement, and reveal what is already in view (ST.batch onEnter needs a scroll to fire).
+  // after the final measurement.
   const hashEl = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
   if (hashEl) {
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -2088,14 +1940,6 @@
       if (lenis) lenis.resize(); // otherwise Lenis clamps the jump to a stale page height
       ST.refresh();
       if (lenis) lenis.scrollTo(hashEl, { immediate: true, force: true }); else hashEl.scrollIntoView();
-      requestAnimationFrame(() => {
-        ST.update();
-        const inView = $$('[data-reveal]').filter((el) => {
-          const r = el.getClientRects().length && el.getBoundingClientRect();
-          return r && r.top < innerHeight * 0.9 && r.bottom > 0;
-        });
-        gsap.to(inView, { opacity: 1, y: 0, duration: 0.95, ease: 'power3.out', stagger: 0.08, overwrite: true });
-      });
     }));
   }
 

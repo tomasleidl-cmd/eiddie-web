@@ -7,6 +7,8 @@ window.EIDDIE_CONFIG = {
   // and shows the pilot copy instead ([data-pilot-only] in the HTML); koupit.html then says that sales haven't started.
   // Set to false for the public launch, as part of the launch-day runbook in LICENSING.md (website first, then the
   // sale release: scripts/release-pilot.mjs refuses a sale build while this is true).
+  // Every page also carries a static <html data-pilot> so visitors without JavaScript see the pilot; the head script
+  // removes it when this is false. At the launch delete that attribute from the <html> tag of each page too.
   // (This file is loaded in <head>, so keep it small and free of side effects.)
   pilot: true,
 
@@ -50,10 +52,10 @@ window.EIDDIE_CONFIG = {
     // player. A card shows only for the languages with ready[lang] true (the renders are Czech only for now).
     // soft: true → the calm end card without the download call (the care video ends without one too).
     cases: {
-      // The Bublinárium (new in 0.1.17): also played inline in index.html#bublinarium (main.js "Bublinárium section");
+      // The Bublinárium (new in 0.1.17): a card in index.html#video (the section shows a screenshot, not the video);
       // made by scratch/video/usecase/build.mjs --uc=bub + render/web-export.mjs
       bub: { ready: { cs: true, en: false }, src: 'assets/video/eiddie-bublinarium.mp4', poster: 'assets/video/eiddie-bublinarium.jpg', duration: '0:30' },
-      // The idea table (new in 0.1.15): also played inline in index.html#stul-napadu (main.js "Idea table section")
+      // The idea table (new in 0.1.15): a card in index.html#video (the section shows the theme screenshots)
       stul: { ready: { cs: true, en: false }, src: 'assets/video/eiddie-stul.mp4', poster: 'assets/video/eiddie-stul.jpg', duration: '0:30' },
       osvc: { ready: { cs: true, en: false }, src: 'assets/video/eiddie-podnikatel.mp4', poster: 'assets/video/eiddie-podnikatel.jpg', duration: '0:30' },
       facil: { ready: { cs: true, en: false }, src: 'assets/video/eiddie-facilitator.mp4', poster: 'assets/video/eiddie-facilitator.jpg', duration: '0:30' },

@@ -1,5 +1,7 @@
 <!doctype html>
-<html lang="cs">
+<!-- data-pilot is the static default, so the page reads as the closed pilot without JavaScript too. The head script
+     removes it when config.js says pilot: false; at the public launch also delete it here. -->
+<html lang="cs" data-pilot>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -17,7 +19,7 @@
   <script>
     (function () {
       var d = document.documentElement, lang = null;
-      if ((window.EIDDIE_CONFIG || {}).pilot) d.dataset.pilot = '';
+      if (!(window.EIDDIE_CONFIG || {}).pilot) d.removeAttribute('data-pilot'); // the static default is the pilot
       // Windows gets the automatic download; phones and Macs get the "Windows only" copy ([data-win-only] / [data-other-only]).
       var uad = navigator.userAgentData;
       var win = uad && uad.platform ? uad.platform === 'Windows' : /Windows NT/.test(navigator.userAgent || '');
@@ -64,8 +66,6 @@
   </header>
 
   <main>
-    <div class="aurora" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-    <div class="grid-bg" aria-hidden="true"></div>
     <div class="container">
       <div class="subcard" data-autodownload>
         <div class="dl-ring"><svg class="ic"><use href="#i-download"/></svg></div>
@@ -74,7 +74,7 @@
         <h1 class="h2" data-en="Your download is <em>starting</em>" data-win-only>Stahování <em>začíná</em></h1>
         <h1 class="h2" data-en="Eiddie is for <em>Windows</em>" data-other-only>Eiddie je pro <em>Windows</em></h1>
         <p class="lead" data-en="The full version of Eiddie for 14 days, no card and no sign-up. If the download doesn’t start, use the button below." data-pilot-hide data-win-only>Plná verze aplikace Eiddie na 14 dní, bez karty a&nbsp;bez registrace. Pokud se stahování nespustí, použij tlačítko níže.</p>
-        <p class="lead" data-en="The pilot version of Eiddie, complete. The pilot is closed to testers: free with a licence key from me, and without one you have 30 days to try it. If the download doesn’t start, use the button below." data-pilot-only data-win-only>Pilotní verze aplikace Eiddie, kompletní. Pilot je uzavřený pro testery: s&nbsp;licenčním klíčem ode mě je zdarma, bez klíče máš 30&nbsp;dní na vyzkoušení. Pokud se stahování nespustí, použij tlačítko níže.</p>
+        <p class="lead" data-en="The pilot version of Eiddie, complete. The pilot is closed: testers with a key from me use it fully. Without a key you can use it fully for 30 days, then read-only, and your notes are never locked. If the download doesn’t start, use the button below." data-pilot-only data-win-only>Pilotní verze aplikace Eiddie, kompletní. Pilot je uzavřený: testeři s&nbsp;klíčem ode mě ji používají naplno. Bez klíče ji 30&nbsp;dní používáš naplno, potom jen pro čtení, a&nbsp;poznámky se ti nikdy nezamknou. Pokud se stahování nespustí, použij tlačítko níže.</p>
         <p class="lead" data-en="For now Eiddie runs on Windows 10 and 11 only, so nothing is downloading here. Open this page on your Windows PC, or e-mail yourself the link." data-other-only>Aplikace Eiddie zatím běží jen na Windows 10 a&nbsp;11, proto se tady nic nestahuje. Otevři tuhle stránku na počítači s&nbsp;Windows, nebo si odkaz pošli e-mailem.</p>
         <div class="meta-row">
           <span><svg class="ic"><use href="#i-windows"/></svg>Windows 10 / 11 · 64 bit</span>
